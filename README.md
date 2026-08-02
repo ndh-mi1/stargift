@@ -6,6 +6,8 @@
 
 **A luxury, symbolic star naming platform — your one-of-a-kind gift from the cosmos.**
 
+🚀 **[Experience Live Demo: stargift-registry.vercel.app](https://stargift-registry.vercel.app/)**
+
 [![Next.js](https://img.shields.io/badge/Next.js_14-black?style=for-the-badge&logo=next.js)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
