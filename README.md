@@ -180,7 +180,7 @@ stargift/
 
 ## 👤 Author
 
-**Nguyễn Đình Huy MI1**  
+**Nguyễn Đình Huy 202418918 MI1 Đại học Bách Khoa Hà Nội**  
 Developed as a solo full-stack project — Zero-budget MVP with premium aesthetics.
 
 ---
