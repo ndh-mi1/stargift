@@ -28,11 +28,8 @@ yarn-debug.log*
 yarn-error.log*
 
 # ─── Media & Assets ───────────────────────────────────────────────────────────
-# Don't commit audio files (use CDN/storage instead)
-*.mp3
-*.wav
-*.ogg
-public/audio/
+# Allow project background music
+!frontend/public/audio/ambient.mp3
 
 # ─── Editor & OS ──────────────────────────────────────────────────────────────
 .vscode/
