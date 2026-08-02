@@ -1,6 +1,8 @@
-# 🌟 STARGIFT
+<div align="center">
 
-### *Name a Star in the Universe*
+<h1>🌟 STARGIFT</h1>
+
+<h3><em>Name a Star in the Universe</em></h3>
 
 **A luxury, symbolic star naming platform — your one-of-a-kind gift from the cosmos.**
 
@@ -178,7 +180,7 @@ stargift/
 
 ## 👤 Author
 
-**Nguyễn Đình Huy 202418918 MI1 Đại học Bách Khoa Hà Nội**  
+**Nguyễn Đình Huy MI1**  
 Developed as a solo full-stack project — Zero-budget MVP with premium aesthetics.
 
 ---
