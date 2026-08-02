@@ -1,6 +1,3 @@
-<div align="center">
-  <img src="frontend/public/logo-gold.png" alt="STARGIFT Logo" width="250" />
-
 # 🌟 STARGIFT
 
 ### *Name a Star in the Universe*
