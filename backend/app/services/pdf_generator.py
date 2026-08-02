@@ -1,0 +1,325 @@
+import io
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+from reportlab.pdfgen import canvas as rl_canvas
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import Paragraph
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.enums import TA_CENTER
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+
+ASSETS_DIR = Path(__file__).parent.parent / "assets"
+
+# Đăng ký Fonts
+try:
+    pdfmetrics.registerFont(TTFont('Cinzel-Bold', str(ASSETS_DIR / 'fonts' / 'Cinzel-Bold.ttf')))
+    pdfmetrics.registerFont(TTFont('EBGaramond-Regular', str(ASSETS_DIR / 'fonts' / 'EBGaramond-Regular.ttf')))
+    pdfmetrics.registerFont(TTFont('EBGaramond-Italic', str(ASSETS_DIR / 'fonts' / 'EBGaramond-Italic.ttf')))
+    pdfmetrics.registerFont(TTFont('CormorantGaramond-Regular', str(ASSETS_DIR / 'fonts' / 'CormorantGaramond-Regular.ttf')))
+    pdfmetrics.registerFont(TTFont('CormorantGaramond-SemiBold', str(ASSETS_DIR / 'fonts' / 'CormorantGaramond-SemiBold.ttf')))
+except Exception as e:
+    print(f"Warning: Fonts not found: {e}")
+
+PAGE_W = 2752
+PAGE_H = 1536
+
+# Tọa độ User cung cấp
+SAFE_LEFT, SAFE_TOP_PX = 504, 365
+SAFE_RIGHT, SAFE_BOTTOM_PX = 2086, 1134
+QR_LEFT, QR_TOP_PX = 2193, 1002
+QR_RIGHT, QR_BOTTOM_PX = 2507, 1316
+
+# Tính toán
+SAFE_CENTER_X = SAFE_LEFT + (SAFE_RIGHT - SAFE_LEFT) / 2
+SAFE_START_Y = PAGE_H - SAFE_TOP_PX
+SAFE_END_Y = PAGE_H - SAFE_BOTTOM_PX
+SAFE_WIDTH = SAFE_RIGHT - SAFE_LEFT
+BODY_WIDTH = SAFE_WIDTH * 0.85
+
+QR_X = QR_LEFT
+QR_Y = PAGE_H - QR_BOTTOM_PX
+QR_SIZE = QR_RIGHT - QR_LEFT
+
+THEMES = {
+    "gold": {
+        "template": ASSETS_DIR / "template_gold.jpg",
+        "colors": {
+            "title": (0.3, 0.15, 0.0),       
+            "subtitle": (0.4, 0.25, 0.1),
+            "star_name": (0.7, 0.5, 0.1),   
+            "body": (0.3, 0.2, 0.1),
+            "quote": (0.45, 0.35, 0.15),
+            "footer": (0.5, 0.4, 0.2)
+        }
+    },
+    "purple": {
+        "template": ASSETS_DIR / "template_purple.jpg",
+        "colors": {
+            "title": (0.3, 0.1, 0.4),
+            "subtitle": (0.4, 0.2, 0.5),
+            "star_name": (0.5, 0.2, 0.7),
+            "body": (0.2, 0.1, 0.3),
+            "quote": (0.35, 0.2, 0.45),
+            "footer": (0.4, 0.2, 0.5)
+        }
+    },
+    "blue": {
+        "template": ASSETS_DIR / "template_blue.jpg",
+        "colors": {
+            "title": (0.05, 0.2, 0.4),
+            "subtitle": (0.1, 0.3, 0.5),
+            "star_name": (0.1, 0.4, 0.7),
+            "body": (0.05, 0.15, 0.3),
+            "quote": (0.1, 0.25, 0.45),
+            "footer": (0.2, 0.3, 0.5)
+        }
+    }
+}
+
+def _hex_from_rgb(color_tuple):
+    r, g, b = color_tuple
+    return f"#{int(r*255):02x}{int(g*255):02x}{int(b*255):02x}"
+
+def _draw_text(c, y_offset, size, text, color, font="EBGaramond-Regular", align="center", x_override=None, char_space=0):
+    if not text: return
+    r, g, b = color
+    c.setFillColorRGB(r, g, b)
+    c.setFont(font, size)
+    if char_space:
+        c._code.append(f'{char_space} Tc')
+    
+    x = x_override if x_override is not None else SAFE_CENTER_X
+    y = y_offset
+    
+    if align == "center":
+        c.drawCentredString(x, y, text)
+    elif align == "left":
+        c.drawString(x, y, text)
+    elif align == "right":
+        c.drawRightString(x, y, text)
+        
+    if char_space:
+        c._code.append('0 Tc')
+
+def _draw_paragraph(c, y_offset, text, font, size, color, width, line_height_mult=1.5):
+    hex_color = _hex_from_rgb(color)
+    style = ParagraphStyle(
+        name='BodyStyle',
+        fontName=font,
+        fontSize=size,
+        leading=size * line_height_mult,
+        alignment=TA_CENTER,
+        textColor=hex_color
+    )
+    p = Paragraph(text, style)
+    p_w, p_h = p.wrap(width, 1000)
+    p.drawOn(c, SAFE_CENTER_X - (p_w / 2), y_offset - p_h)
+    return p_h
+
+def build_certificate_pdf(
+    *,
+    theme_name: str,
+    star_name: str,
+    giftee_name: str,
+    recipient_name: str,
+    ra: float,
+    dec: float,
+    constellation: str,
+    cert_code: str,
+    message: str,
+    frontend_url: str,
+) -> bytes:
+    
+    cfg = THEMES.get(theme_name, THEMES["gold"])
+    if not cfg["template"].exists():
+        raise FileNotFoundError(f"Template không tìm thấy tại {cfg['template']}")
+
+    buf = io.BytesIO()
+    c = rl_canvas.Canvas(buf, pagesize=(PAGE_W, PAGE_H))
+    c.drawImage(str(cfg["template"]), 0, 0, width=PAGE_W, height=PAGE_H, preserveAspectRatio=False)
+    c_colors = cfg["colors"]
+    
+    # === LAYOUT SPACING (Top to Bottom) ===
+    
+    # 1. Title
+    y_title = SAFE_START_Y - 45
+    _draw_text(c, y_title, 65, "CERTIFICATE OF STAR NAMING", c_colors["title"], font="Cinzel-Bold", char_space=3)
+    
+    # 2. Presented To
+    y_presented = y_title - 60
+    _draw_text(c, y_presented, 22, "PRESENTED TO", c_colors["subtitle"], font="Cinzel-Bold", char_space=1)
+    
+    # 3. Recipient
+    y_recipient = y_presented - 50
+    _draw_text(c, y_recipient, 48, recipient_name.upper() if recipient_name else "ANONYMOUS", c_colors["title"], font="CormorantGaramond-SemiBold")
+    
+    # 4. Body Paragraph
+    y_body_top = y_recipient - 35
+    body_text = "This star has been symbolically dedicated and permanently recorded<br/>in the STARGIFT Registry under the chosen name"
+    p_h = _draw_paragraph(c, y_body_top, body_text, "EBGaramond-Regular", 26, c_colors["body"], SAFE_WIDTH * 0.85, line_height_mult=1.3)
+    
+    # 5. Star Name
+    y_star_name = y_body_top - p_h - 70
+    _draw_text(c, y_star_name, 60, star_name.upper(), c_colors["star_name"], font="Cinzel-Bold", char_space=2)
+    
+    # 6. Dedication
+    y_dedicated_label = y_star_name - 55
+    _draw_text(c, y_dedicated_label, 24, "Dedicated with Love by", c_colors["subtitle"], font="EBGaramond-Italic")
+    
+    y_sender = y_dedicated_label - 40
+    _draw_text(c, y_sender, 36, giftee_name, c_colors["title"], font="CormorantGaramond-Regular")
+    
+    # 7. Astronomical Information (3 columns)
+    y_astro_top = y_sender - 65
+    col_spacing = 350
+    # Left Column
+    _draw_text(c, y_astro_top, 18, "RIGHT ASCENSION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1, x_override=SAFE_CENTER_X - col_spacing)
+    _draw_text(c, y_astro_top - 30, 24, f"{ra:.6f}°", c_colors["body"], font="EBGaramond-Regular", x_override=SAFE_CENTER_X - col_spacing)
+    
+    # Center Column
+    _draw_text(c, y_astro_top, 18, "DECLINATION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1)
+    _draw_text(c, y_astro_top - 30, 24, f"{dec:+.6f}°", c_colors["body"], font="EBGaramond-Regular")
+    
+    # Right Column
+    _draw_text(c, y_astro_top, 18, "CONSTELLATION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1, x_override=SAFE_CENTER_X + col_spacing)
+    _draw_text(c, y_astro_top - 30, 24, constellation or "—", c_colors["body"], font="EBGaramond-Regular", x_override=SAFE_CENTER_X + col_spacing)
+    
+    # 8. Quote (message custom)
+    y_quote_top = y_astro_top - 75
+    # Nếu user không ghi message thì lấy quote mặc định
+    quote_text = message if message else '"May this star forever remind you<br/>that even across the darkest skies,<br/>there is always a light that belongs to you."'
+    _draw_paragraph(c, y_quote_top, f'"{quote_text}"' if not message else quote_text, "EBGaramond-Italic", 24, c_colors["quote"], SAFE_WIDTH * 0.85, line_height_mult=1.3)
+    
+    # 9. Footer
+    y_footer = SAFE_END_Y + 45
+    date_str = datetime.now(timezone.utc).strftime("%d %B %Y")
+    
+    # Right Footer (3 lines)
+    _draw_text(c, y_footer + 50, 18, "Issued on", c_colors["footer"], font="EBGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
+    _draw_text(c, y_footer + 25, 22, date_str, c_colors["footer"], font="CormorantGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
+    _draw_text(c, y_footer, 18, f"Certificate ID: {cert_code}", c_colors["footer"], font="EBGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
+
+    # QR Code
+    try:
+        import qrcode
+        qr = qrcode.QRCode(version=2, box_size=6, border=1, error_correction=qrcode.constants.ERROR_CORRECT_M)
+        cert_url = f"{frontend_url}/certificate/{cert_code}"
+        qr.add_data(cert_url)
+        qr.make(fit=True)
+        qr_img = qr.make_image(fill_color="black", back_color="white")
+        
+        qr_buf = io.BytesIO()
+        qr_img.save(qr_buf, format="PNG")
+        qr_buf.seek(0)
+        c.drawImage(ImageReader(qr_buf), QR_X, QR_Y, width=QR_SIZE, height=QR_SIZE, mask="auto")
+    except ImportError:
+        print("[PDF] Warning: 'qrcode' module not found, skipping QR drawing.")
+
+    c.save()
+    return buf.getvalue()
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# MAIN TASK – Gọi bởi webhooks.py sau khi thanh toán thành công
+# ══════════════════════════════════════════════════════════════════════════════
+def generate_certificate_task(order_id: str, db: Session):
+    from app.models import Order, Certificate
+    from app.models.star import StarCatalog
+    from app.services.email_sender import send_certificate_email
+
+    # Lấy dữ liệu từ DB
+    order = db.query(Order).filter(Order.id == order_id).first()
+    if not order:
+        print(f"[PDF] Order {order_id} not found, skipping.")
+        return
+
+    star = db.query(StarCatalog).filter(StarCatalog.id == order.star_id).first()
+    if not star:
+        print(f"[PDF] Star {order.star_id} not found, skipping.")
+        return
+
+    user_email = _get_user_email(str(order.user_id))
+    cert_code = f"SG-{uuid.uuid4().hex[:10].upper()}"
+
+    # Lấy theme_name từ bảng order (nếu code chưa chạy migration thì fallback về 'gold')
+    theme = getattr(order, 'theme_name', 'gold')
+
+    try:
+        pdf_bytes = build_certificate_pdf(
+            theme_name=theme,
+            star_name=order.custom_name,
+            giftee_name=user_email or "Anonymous",   
+            recipient_name=order.recipient_name,
+            ra=star.ra,
+            dec=star.dec,
+            constellation=star.constellation or "—",
+            cert_code=cert_code,
+            message=order.message or "",
+            frontend_url=settings.frontend_url,
+        )
+    except FileNotFoundError as e:
+        print(f"[PDF] Template lỗi: {e}")
+        return
+
+    # Upload lên Supabase Storage
+    pdf_url = _upload_to_supabase(pdf_bytes, cert_code)
+    if not pdf_url:
+        print(f"[PDF] Upload failed for order {order_id}")
+        return
+
+    # Insert vào bảng certificates và cập nhật certificate_code cho order
+    cert = Certificate(order_id=order.id, cert_code=cert_code, pdf_url=pdf_url)
+    db.add(cert)
+    order.certificate_code = cert_code
+    db.commit()
+    print(f"[PDF] Certificate {cert_code} created successfully.")
+
+    # Gửi email
+    if user_email:
+        send_certificate_email(
+            to_email=user_email,
+            recipient_name=order.recipient_name,
+            star_name=order.custom_name,
+            cert_code=cert_code,
+            pdf_url=pdf_url,
+            frontend_url=settings.frontend_url,
+        )
+
+def _upload_to_supabase(pdf_bytes: bytes, cert_code: str) -> str | None:
+    try:
+        import httpx
+        file_path = f"{cert_code}.pdf"
+        headers = {
+            "Authorization": f"Bearer {settings.supabase_service_role_key}",
+            "Content-Type": "application/pdf",
+        }
+        upload_url = f"{settings.supabase_url}/storage/v1/object/certificates/{file_path}"
+        resp = httpx.put(upload_url, content=pdf_bytes, headers=headers, timeout=30)
+        if resp.status_code in (200, 201):
+            return f"{settings.supabase_url}/storage/v1/object/public/certificates/{file_path}"
+        else:
+            print(f"[Supabase Storage] Upload error {resp.status_code}: {resp.text}")
+            return None
+    except Exception as e:
+        print(f"[Supabase Storage] Exception: {e}")
+        return None
+
+def _get_user_email(user_id: str) -> str | None:
+    try:
+        import httpx
+        resp = httpx.get(
+            f"{settings.supabase_url}/auth/v1/admin/users/{user_id}",
+            headers={"Authorization": f"Bearer {settings.supabase_service_role_key}"},
+            timeout=10,
+        )
+        if resp.status_code == 200:
+            return resp.json().get("email")
+    except Exception:
+        pass
+    return None

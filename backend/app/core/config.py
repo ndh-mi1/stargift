@@ -1,0 +1,34 @@
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    # ── Database ──────────────────────────────────────────────────────────────
+    # Connection string tới Supabase Postgres - dùng connection pooler port 6543
+    database_url: str
+
+    # ── Stripe ────────────────────────────────────────────────────────────────
+    stripe_secret_key: str
+    stripe_webhook_secret: str
+
+    # ── Supabase (Storage + Auth Admin API) ───────────────────────────────────
+    supabase_url: str = ""
+    supabase_anon_key: str = ""
+    supabase_service_role_key: str = ""
+
+    # JWT Secret để verify token của Supabase Auth
+    # Lấy tại: Supabase Dashboard → Project Settings → API → JWT Secret
+    supabase_jwt_secret: str = ""
+
+    # ── Resend (Email) ────────────────────────────────────────────────────────
+    resend_api_key: str = ""
+
+    # ── App Config ────────────────────────────────────────────────────────────
+    frontend_url: str = "http://localhost:3000"
+    reservation_minutes: int = 31
+
+    class Config:
+        env_file = ".env"
+        env_file_encoding = "utf-8"
+
+
+settings = Settings()

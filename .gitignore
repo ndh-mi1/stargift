@@ -1,0 +1,51 @@
+# ─── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+venv-py312/
+backend/venv/
+backend/venv-py312/
+*.egg-info/
+dist/
+build/
+
+# ─── Environment Variables ────────────────────────────────────────────────────
+.env
+.env.local
+.env.production
+backend/.env
+frontend/.env.local
+# Keep .env.example files — they are templates, not secrets
+
+# ─── Node / Next.js ───────────────────────────────────────────────────────────
+node_modules/
+.next/
+out/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─── Media & Assets ───────────────────────────────────────────────────────────
+# Don't commit audio files (use CDN/storage instead)
+*.mp3
+*.wav
+*.ogg
+public/audio/
+
+# ─── Editor & OS ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# ─── Dev Tools ────────────────────────────────────────────────────────────────
+.superdesign
+.claude/
+*.log
+
+# ─── Test Artifacts ───────────────────────────────────────────────────────────
+backend/tests/__pycache__/
+*.pytest_cache/

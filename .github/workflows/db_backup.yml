@@ -1,0 +1,42 @@
+name: Supabase Database Backup
+
+on:
+  schedule:
+    # Chạy lúc 2:00 AM UTC mỗi ngày
+    - cron: '0 2 * * *'
+  workflow_dispatch: # Cho phép trigger thủ công trên giao diện GitHub
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Set up Postgres Client
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y postgresql-client
+
+    - name: Run pg_dump
+      env:
+        DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      run: |
+        # Kéo toàn bộ dữ liệu từ Supabase, file gốc db_backup.sql
+        pg_dump "$DB_URL" --clean --if-exists --no-owner --no-privileges > db_backup.sql
+        
+    - name: Encrypt Backup using GPG
+      env:
+        GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+      run: |
+        # Mã hóa Symmetric file sql thành file .gpg (để bảo mật khi upload)
+        gpg --batch --yes --passphrase "$GPG_PASSPHRASE" -c db_backup.sql
+        
+    - name: Upload Encrypted Backup Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: database-backup-${{ github.run_id }}
+        path: db_backup.sql.gpg
+        retention-days: 90 # Giữ tối đa 90 ngày miễn phí trên GitHub
+        
+    - name: Clean up raw SQL file
+      run: |
+        rm db_backup.sql
