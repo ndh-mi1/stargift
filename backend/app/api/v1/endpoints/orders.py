@@ -2,8 +2,9 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import stripe
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import text
+from app.core.rate_limit import limiter
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -19,7 +20,9 @@ router = APIRouter(tags=["orders"])
 
 
 @router.post("/checkout", response_model=CheckoutResponse)
+@limiter.limit("5/minute")
 def create_checkout(
+    request: Request,
     payload: CheckoutRequest,
     db: Session = Depends(get_db),
     user_id: uuid.UUID = Depends(get_current_user_id),

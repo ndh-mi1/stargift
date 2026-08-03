@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, Query, HTTPException, Request
 from sqlalchemy.orm import Session
+from app.core.rate_limit import limiter
 
 from app.core.database import get_db
 from app.models import StarCatalog, StarInventory, InventoryStatus, Order
@@ -13,7 +14,9 @@ router = APIRouter(tags=["stars"])
 
 
 @router.get("/explore", response_model=list[StarExploreItem])
+@limiter.limit("120/minute")
 def explore_stars(
+    request: Request,
     constellation: str | None = Query(default=None),
     color: str | None = Query(default=None, description="blue|white|yellow|orange|red"),
     brightness: str | None = Query(default=None, description="very_bright|bright|medium|dim"),
@@ -33,6 +36,10 @@ def explore_stars(
     
     if not include_sold:
         query = query.filter(StarInventory.status == InventoryStatus.AVAILABLE)
+
+    # Lọc ra các ngôi sao nổi tiếng (có magnitude cực thấp) để giữ uy tín dự án
+    # Magnitude càng nhỏ càng sáng. Ngôi sao có magnitude <= 2.5 là rất nổi tiếng (như Sirius, Vega)
+    query = query.filter(StarCatalog.magnitude > 2.5)
 
     if constellation:
         query = query.filter(StarCatalog.constellation == constellation)

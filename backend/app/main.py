@@ -1,9 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from app.core.config import settings
 from app.core.database import engine
+from app.core.rate_limit import limiter
 from app.api.v1.router import api_router
 
 app = FastAPI(
@@ -11,6 +14,8 @@ app = FastAPI(
     description="Backend for STARGIFT Symbolic Gift Service",
     version="1.0.0",
 )
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # ── CORS ──────────────────────────────────────────────────────────────────────
 # Cho phép Frontend Next.js (Vercel) gọi API. Thêm domain production vào đây.
@@ -19,7 +24,7 @@ app = FastAPI(
 allowed_origins = [
     settings.frontend_url,          # e.g. http://localhost:3000
     "http://127.0.0.1:3000",
-    "https://stargift.vercel.app",  # thay bằng domain Vercel thực tế khi deploy
+    "https://stargift-registry.vercel.app",  # Production domain
 ]
 
 app.add_middleware(
