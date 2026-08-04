@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.core.rate_limit import limiter
+from fastapi_cache.decorator import cache
 
 from app.core.database import get_db
 from app.models import StarCatalog, StarInventory, InventoryStatus, Order
@@ -15,6 +16,7 @@ router = APIRouter(tags=["stars"])
 
 @router.get("/explore", response_model=list[StarExploreItem])
 @limiter.limit("120/minute")
+@cache(expire=60)
 def explore_stars(
     request: Request,
     constellation: str | None = Query(default=None),
@@ -78,6 +80,7 @@ def explore_stars(
 
 
 @router.get("/skymap/data", response_model=list[SkyMapItem])
+@cache(expire=300)
 def get_skymap_data(limit: int = 3000, db: Session = Depends(get_db)):
     """
     Trả về dữ liệu dùng cho bản đồ 3D.

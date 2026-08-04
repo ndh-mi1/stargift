@@ -50,6 +50,12 @@ function AuthContent() {
         if (password !== confirmPassword) {
           throw new Error("Secret Keys do not match.");
         }
+        
+        // Mật khẩu mạnh: ít nhất 8 ký tự, có chữ HOA, chữ thường, số và ký tự đặc biệt
+        const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+        if (!strongPasswordRegex.test(password)) {
+          throw new Error("Secret Key must be at least 8 characters long and include uppercase, lowercase, number, and special character.");
+        }
 
         const { error: signUpError, data } = await supabase.auth.signUp({
           email,
@@ -66,7 +72,7 @@ function AuthContent() {
         if (data?.session) {
           router.push(redirectPath);
         } else {
-          setSuccess("Transmission sent. Please check your frequency (email) to confirm access.");
+          setSuccess("Account created! PLEASE CHECK YOUR EMAIL to verify your account before logging in.");
         }
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({

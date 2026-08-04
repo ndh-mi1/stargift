@@ -9,6 +9,7 @@ python-dotenv==1.0.1
 slowapi==0.1.9
 # Giai đoạn 2 - Giám sát
 sentry-sdk[fastapi]==2.13.0
+fastapi-cache2==0.2.2
 
 # Giai đoạn 4 – PDF & Email
 reportlab==4.2.5
