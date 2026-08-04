@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Search, Compass } from "lucide-react";
+import Galaxy from "@/components/Galaxy";
+import BorderGlow from "@/components/BorderGlow";
 
 export const metadata = {
   title: "Find My Star | Stargift",
@@ -8,8 +10,20 @@ export const metadata = {
 
 export default function SearchPage() {
   return (
-    <div className="min-h-screen pt-32 pb-20 px-6 flex flex-col items-center justify-center">
-      <div className="max-w-xl w-full text-center">
+    <div className="min-h-screen bg-space-950 relative flex flex-col overflow-hidden text-gray-300 pt-32 pb-24">
+      <div className="absolute inset-0 z-0">
+        <Galaxy mouseInteraction={false} density={0.5} />
+      </div>
+      <div className="absolute inset-0 bg-space-950/70 backdrop-blur-sm z-0"></div>
+      
+      <div className="relative z-10 max-w-2xl mx-auto px-6 w-full flex-1 flex flex-col justify-center">
+        <BorderGlow
+          className="glass-panel w-full"
+          glowColor="40 80 80"
+          backgroundColor="rgba(5, 11, 24, 0.6)"
+          borderRadius={24}
+        >
+          <div className="p-8 md:p-12 relative overflow-hidden flex flex-col items-center text-center">
         <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white/5 border border-white/10 mb-8">
           <Compass className="w-10 h-10 text-gold-400" />
         </div>
@@ -43,6 +57,8 @@ export default function SearchPage() {
             Go to Dashboard &rarr;
           </Link>
         </div>
+          </div>
+        </BorderGlow>
       </div>
     </div>
   );

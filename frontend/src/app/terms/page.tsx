@@ -1,7 +1,26 @@
+import Galaxy from "@/components/Galaxy";
+import BorderGlow from "@/components/BorderGlow";
+
+export const metadata = {
+  title: "Terms of Service | Stargift",
+};
+
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-space-950 pt-32 pb-24 text-gray-300">
-      <div className="max-w-3xl mx-auto px-6">
+    <div className="min-h-screen bg-space-950 relative flex flex-col overflow-hidden text-gray-300 pt-32 pb-24">
+      <div className="absolute inset-0 z-0">
+        <Galaxy mouseInteraction={false} density={0.5} />
+      </div>
+      <div className="absolute inset-0 bg-space-950/70 backdrop-blur-sm z-0"></div>
+      
+      <div className="relative z-10 max-w-4xl mx-auto px-6 w-full">
+        <BorderGlow
+          className="glass-panel w-full"
+          glowColor="40 80 80"
+          backgroundColor="rgba(5, 11, 24, 0.6)"
+          borderRadius={24}
+        >
+          <div className="p-8 md:p-12 relative overflow-hidden">
         <h1 className="text-4xl font-heading font-bold text-white mb-8">Terms of Service</h1>
         
         <div className="space-y-6 text-sm leading-relaxed">
@@ -30,6 +49,8 @@ export default function TermsPage() {
             We reserve the right to modify or discontinue the service with or without notice. However, we strive to maintain your digital certificate and registry entry indefinitely in our database.
           </p>
         </div>
+          </div>
+        </BorderGlow>
       </div>
     </div>
   );

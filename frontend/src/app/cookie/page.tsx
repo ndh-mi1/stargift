@@ -1,3 +1,6 @@
+import Galaxy from "@/components/Galaxy";
+import BorderGlow from "@/components/BorderGlow";
+
 export const metadata = {
   title: "Cookie Policy | Stargift",
   description: "Information about how we use cookies on our website.",
@@ -5,8 +8,20 @@ export const metadata = {
 
 export default function CookiePolicyPage() {
   return (
-    <div className="min-h-screen pt-32 pb-20 px-6">
-      <div className="max-w-3xl mx-auto">
+    <div className="min-h-screen bg-space-950 relative flex flex-col overflow-hidden text-gray-300 pt-32 pb-24">
+      <div className="absolute inset-0 z-0">
+        <Galaxy mouseInteraction={false} density={0.5} />
+      </div>
+      <div className="absolute inset-0 bg-space-950/70 backdrop-blur-sm z-0"></div>
+      
+      <div className="relative z-10 max-w-4xl mx-auto px-6 w-full">
+        <BorderGlow
+          className="glass-panel w-full"
+          glowColor="40 80 80"
+          backgroundColor="rgba(5, 11, 24, 0.6)"
+          borderRadius={24}
+        >
+          <div className="p-8 md:p-12 relative overflow-hidden">
         <h1 className="text-3xl md:text-4xl font-bold text-white mb-8">Cookie Policy</h1>
         
         <div className="prose prose-invert prose-gold max-w-none space-y-6 text-gray-300">
@@ -44,6 +59,8 @@ export default function CookiePolicyPage() {
             If you have any questions about our use of cookies, please contact us at <strong>dinggwee03@gmail.com</strong>.
           </p>
         </div>
+          </div>
+        </BorderGlow>
       </div>
     </div>
   );
