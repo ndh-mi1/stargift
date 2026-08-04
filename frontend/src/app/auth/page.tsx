@@ -72,7 +72,7 @@ function AuthContent() {
         if (data?.session) {
           router.push(redirectPath);
         } else {
-          setSuccess("Account created! PLEASE CHECK YOUR EMAIL to verify your account before logging in.");
+          setSuccess("Account created successfully! Welcome to the Stargift registry.");
         }
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
