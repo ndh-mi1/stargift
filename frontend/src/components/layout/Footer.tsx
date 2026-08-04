@@ -69,9 +69,14 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-gray-500 text-xs">
-            © {currentYear} Stargift Registry. All rights reserved.
-          </p>
+          <div className="flex flex-col items-center md:items-start gap-1">
+            <p className="text-gray-500 text-xs">
+              © {currentYear} Stargift Registry. All rights reserved.
+            </p>
+            <p className="text-gray-500 text-[10px]">
+              Created by Nguyễn Đình Huy MI1 Hust
+            </p>
+          </div>
           <p className="text-gray-500 text-[10px] text-center md:text-right max-w-lg">
             DISCLAIMER: Stargift provides a novelty gift service. Star names assigned through our registry are recorded in our independent private database. They are not recognized by the International Astronomical Union (IAU) or used by professional astronomers.
           </p>
