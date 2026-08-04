@@ -41,7 +41,7 @@ export default function CookiePolicyPage() {
 
           <h2>5. Contact Us</h2>
           <p>
-            If you have any questions about our use of cookies, please contact us at <strong>support@stargift.example.com</strong>.
+            If you have any questions about our use of cookies, please contact us at <strong>dinggwee03@gmail.com</strong>.
           </p>
         </div>
       </div>
