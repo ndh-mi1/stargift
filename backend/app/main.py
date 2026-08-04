@@ -8,6 +8,14 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.rate_limit import limiter
 from app.api.v1.router import api_router
+import sentry_sdk
+
+if settings.sentry_dsn:
+    sentry_sdk.init(
+        dsn=settings.sentry_dsn,
+        traces_sample_rate=1.0,
+        environment=settings.environment,
+    )
 
 app = FastAPI(
     title="STARGIFT API",

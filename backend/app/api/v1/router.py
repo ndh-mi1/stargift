@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import explore, orders, webhooks, certificates
+from app.api.v1.endpoints import explore, orders, webhooks, certificates, debug
 
 api_router = APIRouter()
 
@@ -9,6 +9,7 @@ api_router.include_router(explore.router,       prefix="/stars",        tags=["s
 api_router.include_router(orders.router,        prefix="/orders",       tags=["orders"])
 api_router.include_router(webhooks.router,      prefix="/webhooks",     tags=["webhooks"])
 api_router.include_router(certificates.router,  prefix="/certificates", tags=["certificates"])
+api_router.include_router(debug.router,         prefix="/debug",        tags=["debug"])
 
 # Kết quả URL thực tế:
 # GET  /api/v1/stars/explore?color=blue&brightness=bright&constellation=Orion

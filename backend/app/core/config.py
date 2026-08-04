@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     # ── App Config ────────────────────────────────────────────────────────────
     frontend_url: str = "http://localhost:3000"
     reservation_minutes: int = 31
+    environment: str = "development"
+    sentry_dsn: str = ""
 
     class Config:
         env_file = ".env"
