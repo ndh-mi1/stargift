@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, Telescope } from "lucide-react";
+import { Search, Compass } from "lucide-react";
 
 export const metadata = {
   title: "Find My Star | Stargift",
@@ -11,7 +11,7 @@ export default function SearchPage() {
     <div className="min-h-screen pt-32 pb-20 px-6 flex flex-col items-center justify-center">
       <div className="max-w-xl w-full text-center">
         <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white/5 border border-white/10 mb-8">
-          <Telescope className="w-10 h-10 text-gold-400" />
+          <Compass className="w-10 h-10 text-gold-400" />
         </div>
         
         <h1 className="text-3xl md:text-5xl font-bold text-white mb-6">

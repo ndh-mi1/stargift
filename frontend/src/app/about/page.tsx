@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Sparkles, Telescope, Globe } from "lucide-react";
+import { Sparkles, Compass, Globe } from "lucide-react";
 
 export const metadata = {
   title: "Our Story | Stargift",
@@ -16,7 +16,7 @@ export default function AboutPage() {
         
         <div className="prose prose-invert prose-gold max-w-none space-y-8 mt-12">
           <div className="bg-white/5 border border-white/10 rounded-2xl p-8 backdrop-blur-sm text-center">
-            <Telescope className="w-12 h-12 text-gold-400 mx-auto mb-4" />
+            <Compass className="w-12 h-12 text-gold-400 mx-auto mb-4" />
             <p className="text-gray-300 text-lg leading-relaxed">
               Stargift was born out of a simple idea: the universe is vast, beautiful, and meant to be shared. We wanted to create a meaningful way for people to connect their most precious memories, milestones, and loved ones to the timeless wonder of the night sky.
             </p>
