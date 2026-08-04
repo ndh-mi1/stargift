@@ -60,6 +60,7 @@ import Footer from "@/components/layout/Footer";
 import ClickSpark from "@/components/ClickSpark";
 import CursorTrail from "@/components/effects/CursorTrail";
 import AmbientAudio from "@/components/AmbientAudio";
+import Analytics from "@/components/Analytics";
 
 export default function RootLayout({
   children,
@@ -69,6 +70,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${libre.variable} ${cinzel.variable} ${cormorant.variable} overflow-x-hidden`}>
       <body className="font-body bg-space-950 text-white antialiased flex flex-col min-h-screen overflow-x-hidden">
+        <Analytics />
         <AuthProvider>
           <ClickSpark
             sparkColor='#fff'
