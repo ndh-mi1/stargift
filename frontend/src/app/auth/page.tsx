@@ -5,9 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { Crown, Diamond, Mail, Lock, User, ArrowRight, Loader2, Rocket } from "lucide-react";
+import { FcGoogle } from "react-icons/fc";
 import Galaxy from "@/components/Galaxy";
 import BorderGlow from "@/components/BorderGlow";
-
 import { Suspense } from "react";
 
 function AuthContent() {
@@ -22,6 +22,7 @@ function AuthContent() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -79,6 +80,23 @@ function AuthContent() {
       setError(err.message || "An error occurred during authentication.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true);
+    setError(null);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        }
+      });
+      if (error) throw error;
+    } catch (err: any) {
+      setError(err.message || "Failed to initialize Google Auth.");
+      setGoogleLoading(false);
     }
   };
 
@@ -254,6 +272,33 @@ function AuthContent() {
                           )}
                         </button>
                       </form>
+
+                      {/* Divider */}
+                      <div className="relative mt-8 mb-6 flex items-center justify-center">
+                        <div className="absolute inset-0 flex items-center">
+                          <div className="w-full border-t border-white/10"></div>
+                        </div>
+                        <div className="relative flex justify-center text-xs">
+                          <span className="bg-[#0b101c] px-4 text-gray-500 font-medium uppercase tracking-widest text-[9px]">Or access via</span>
+                        </div>
+                      </div>
+
+                      {/* Google Button */}
+                      <button
+                        type="button"
+                        onClick={handleGoogleLogin}
+                        disabled={loading || googleLoading}
+                        className="w-full h-12 rounded-xl bg-white/[0.03] border border-white/10 hover:bg-white/[0.08] hover:border-white/20 transition-all flex items-center justify-center gap-3 disabled:opacity-50 disabled:pointer-events-none"
+                      >
+                        {googleLoading ? (
+                          <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+                        ) : (
+                          <>
+                            <FcGoogle className="w-5 h-5" />
+                            <span className="text-[11px] font-bold text-gray-300 uppercase tracking-widest">Google Credentials</span>
+                          </>
+                        )}
+                      </button>
 
                       {/* Toggle Mode */}
                       <div className="mt-8 pt-8 border-t border-white/5 text-center">
