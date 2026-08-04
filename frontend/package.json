@@ -12,6 +12,7 @@
     "@react-three/drei": "^9.96.1",
     "@react-three/fiber": "^8.15.14",
     "@react-three/postprocessing": "^2.16.2",
+    "@sentry/nextjs": "^10.69.0",
     "@supabase/auth-ui-react": "^0.4.7",
     "@supabase/auth-ui-shared": "^0.1.8",
     "@supabase/ssr": "^0.12.4",
