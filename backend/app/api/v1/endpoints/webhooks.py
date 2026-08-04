@@ -123,7 +123,13 @@ async def stripe_webhook(
         raise
     except Exception as e:
         import logging
+        import sentry_sdk
         logging.error(f"Webhook processing error for event {event['id']}: {e}")
+        # Bắt buộc phải đẩy lên Sentry bằng tay, vì nếu ta raise HTTPException(500), 
+        # Sentry middleware có thể hiểu đây là lỗi "đã được xử lý" (handled) và bỏ qua.
+        if settings.sentry_dsn:
+            sentry_sdk.capture_exception(e)
+            
         # Quan trọng: Không trả về 200, trả về 500 để Stripe tự động retry sau
         db.rollback()
         raise HTTPException(status_code=500, detail="Internal server error during webhook processing")
