@@ -3,7 +3,7 @@
 import useSWR from "swr";
 import { api } from "@/lib/api";
 import { CertificateData } from "@/types";
-import { Loader2, Download, Share2, Award, Map, Calendar, Eye, Star } from "lucide-react";
+import { Loader2, Download, Share2, Award, Map, Calendar, Eye, Star, ArrowLeft } from "lucide-react";
 import { STAR_COLORS } from "@/lib/star-utils";
 import Link from "next/link";
 import Galaxy from "@/components/Galaxy";
@@ -55,6 +55,10 @@ export default function CertificatePage({ params }: { params: { code: string } }
 
       <div className="max-w-5xl mx-auto relative z-10">
         
+        <Link href="/dashboard" className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors mb-6 text-sm">
+          <ArrowLeft className="w-4 h-4" /> Back to Dashboard
+        </Link>
+
         {/* Header Actions */}
         <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
           <div>

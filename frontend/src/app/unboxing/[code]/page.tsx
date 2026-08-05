@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { api } from "@/lib/api";
 import { CertificateData } from "@/types";
 import { STAR_COLORS } from "@/lib/star-utils";
-import { Loader2, ArrowRight, Play, RotateCcw, FastForward } from "lucide-react";
+import { Loader2, ArrowRight, Play, RotateCcw, FastForward, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import StarDetailSphere from "@/components/StarDetailSphere";
 import Galaxy from "@/components/Galaxy";
@@ -136,6 +136,17 @@ export default function UnboxingPage({ params }: { params: { code: string } }) {
             </p>
           </button>
         </div>
+      )}
+
+      {/* ── RETURN BUTTON ── */}
+      {showGalaxy && (
+        <Link
+          href="/dashboard"
+          className="absolute top-8 left-8 z-50 flex items-center gap-2 text-white/50 hover:text-white transition-colors uppercase tracking-[0.2em] text-xs font-semibold backdrop-blur-md px-4 py-2 rounded-full border border-white/10 hover:border-white/30"
+          aria-label="Return to Dashboard"
+        >
+          <ArrowLeft className="w-3 h-3" /> Dashboard
+        </Link>
       )}
 
       {/* ── SKIP INTRO / REPLAY CONTROLS ── */}
