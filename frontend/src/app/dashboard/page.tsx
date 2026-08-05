@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Loader2, Download, Star, ExternalLink, ShieldCheck, Edit2 } from "lucide-react";
+import { Loader2, Download, Star, ExternalLink, ShieldCheck, Edit2, X } from "lucide-react";
 import Link from "next/link";
 import BorderGlow from "@/components/BorderGlow";
 import ShareButton from "@/components/ui/ShareButton";
@@ -15,18 +15,40 @@ export default function DashboardPage() {
   const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  
+  const [renameModal, setRenameModal] = useState({
+    isOpen: false,
+    orderId: "",
+    currentName: "",
+    newName: "",
+  });
 
   const { data: orders, isLoading: ordersLoading, mutate } = useSWR(
     user ? "myOrders" : null,
     api.orders.getMyOrders
   );
 
-  const handleEditName = async (orderId: string, currentName: string) => {
-    const newName = window.prompt("Enter new custom name for your star:", currentName);
-    if (!newName || newName.trim() === "" || newName === currentName) return;
+  const handleEditName = (orderId: string, currentName: string) => {
+    setRenameModal({
+      isOpen: true,
+      orderId,
+      currentName,
+      newName: currentName,
+    });
+  };
+
+  const submitRename = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const { orderId, currentName, newName } = renameModal;
+    
+    if (!newName || newName.trim() === "" || newName === currentName) {
+      setRenameModal(prev => ({ ...prev, isOpen: false }));
+      return;
+    }
     
     try {
       setUpdatingId(orderId);
+      setRenameModal(prev => ({ ...prev, isOpen: false }));
       await api.orders.updateName(orderId, newName.trim());
       mutate();
       alert("Star name updated successfully! Please note it may take a few minutes for the new certificate PDF to be generated.");
@@ -198,10 +220,58 @@ export default function DashboardPage() {
                 </div>
               </section>
             )}
-
           </div>
         )}
       </div>
+
+      {/* Rename Star Modal */}
+      {renameModal.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-space-900 border border-white/10 p-6 rounded-2xl w-full max-w-md shadow-2xl relative">
+            <button 
+              onClick={() => setRenameModal(prev => ({ ...prev, isOpen: false }))}
+              className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-2xl font-heading text-white mb-2">Rename Your Star</h2>
+            <p className="text-gray-400 text-sm mb-6">Update the custom name of your official star registry.</p>
+            
+            <form onSubmit={submitRename}>
+              <div className="mb-6">
+                <label className="block text-xs font-bold text-gold-400 uppercase tracking-widest mb-2">
+                  New Star Name
+                </label>
+                <input 
+                  type="text" 
+                  value={renameModal.newName}
+                  onChange={(e) => setRenameModal(prev => ({ ...prev, newName: e.target.value }))}
+                  className="w-full bg-space-950 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-gold-500/50 transition-colors"
+                  placeholder="Enter star name"
+                  autoFocus
+                  maxLength={50}
+                />
+              </div>
+              <div className="flex gap-3 justify-end">
+                <button 
+                  type="button"
+                  onClick={() => setRenameModal(prev => ({ ...prev, isOpen: false }))}
+                  className="px-5 py-2.5 rounded-lg text-white hover:bg-white/5 transition-colors text-sm font-bold"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit"
+                  disabled={!renameModal.newName.trim() || renameModal.newName === renameModal.currentName}
+                  className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-gold-500 to-gold-400 text-space-950 font-bold text-sm hover:shadow-[0_0_15px_rgba(201,168,76,0.4)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Save Name
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
