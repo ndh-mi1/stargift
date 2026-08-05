@@ -241,17 +241,10 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
           className="pointer-events-none z-50"
         >
           <div className="relative flex items-center justify-center font-mono">
-            {/* Target Crosshairs */}
-            <div className="absolute border border-white/20 rounded-full animate-[spin_4s_linear_infinite] w-8 h-8 pointer-events-none"></div>
-            <div className="absolute border-t-2 border-b-2 border-gold-500 rounded-full animate-[spin_3s_linear_infinite_reverse] w-12 h-12 pointer-events-none"></div>
+            {/* Data Panel */}
             
             {/* Data Panel */}
             <div className="absolute left-8 top-1/2 -translate-y-1/2 bg-black/60 backdrop-blur-xl border border-white/10 p-4 w-48 shadow-[0_0_20px_rgba(0,0,0,0.8)] rounded-md border-l-2 border-l-gold-500">
-              <div className="text-[9px] text-gold-400 font-mono tracking-[0.2em] uppercase mb-1 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></span>
-                TARGET LOCKED
-              </div>
-              
               {stars[hoveredIdx].status === "SOLD" ? (
                 <>
                   <div className="text-white font-bold text-sm tracking-wide truncate mt-1">{stars[hoveredIdx].custom_name}</div>

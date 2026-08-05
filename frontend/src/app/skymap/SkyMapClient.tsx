@@ -3,7 +3,7 @@
 import { useState } from "react";
 import SkyMapCanvas from "@/components/SkyMapCanvas";
 import Link from "next/link";
-import { ArrowLeft, Search, Crosshair, Database, ShieldCheck, Activity } from "lucide-react";
+import { ArrowLeft, Search, Database, ShieldCheck, Activity } from "lucide-react";
 import FullscreenButton from "@/components/ui/FullscreenButton";
 
 export default function SkyMapClient() {
@@ -104,11 +104,6 @@ export default function SkyMapClient() {
 
       </div>
       
-      {/* Target Crosshair overlay (cosmetic) */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-0 opacity-[0.03]">
-        <Crosshair className="w-96 h-96 text-white" strokeWidth={0.5} />
-      </div>
-
       {/* Bottom UI */}
       <div className="absolute bottom-6 right-6 pointer-events-auto z-10">
         <FullscreenButton />
