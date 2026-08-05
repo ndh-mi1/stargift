@@ -125,7 +125,7 @@ export default function MyStarConstellationPage() {
       </div>
 
       {/* Instructions Overlay */}
-      <div className="absolute bottom-8 right-24 z-10 pointer-events-none hidden lg:flex justify-end">
+      <div className="absolute bottom-8 left-0 w-full z-10 pointer-events-none hidden lg:flex justify-center">
         <div className="bg-space-950/80 backdrop-blur-md border border-white/10 text-gray-400 text-[10px] uppercase tracking-widest px-6 py-3 rounded-full flex gap-6 shadow-[0_0_20px_rgba(0,0,0,0.5)]">
           <span><strong className="text-white">Left Click</strong> Rotate</span>
           <span><strong className="text-white">Right Click</strong> Pan</span>
