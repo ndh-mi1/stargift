@@ -142,7 +142,7 @@ export default function UnboxingPage({ params }: { params: { code: string } }) {
       {(state === "warp" || state === "constellation" || state === "star_reveal") && (
         <button 
           onClick={skipSequence}
-          className="absolute top-8 right-8 z-50 flex items-center gap-2 text-white/50 hover:text-white transition-colors uppercase tracking-[0.2em] text-xs font-semibold backdrop-blur-md px-4 py-2 rounded-full border border-white/10 hover:border-white/30"
+          className="absolute top-24 right-8 z-50 flex items-center gap-2 text-white/50 hover:text-white transition-colors uppercase tracking-[0.2em] text-xs font-semibold backdrop-blur-md px-4 py-2 rounded-full border border-white/10 hover:border-white/30"
           aria-label="Skip introduction"
         >
           Skip Intro <FastForward className="w-3 h-3" />
@@ -152,7 +152,7 @@ export default function UnboxingPage({ params }: { params: { code: string } }) {
       {state === "text_reveal" && (
         <button 
           onClick={replaySequence}
-          className="absolute top-8 right-8 z-50 flex items-center gap-2 text-white/50 hover:text-white transition-colors uppercase tracking-[0.2em] text-xs font-semibold backdrop-blur-md px-4 py-2 rounded-full border border-white/10 hover:border-white/30"
+          className="absolute top-24 right-8 z-50 flex items-center gap-2 text-white/50 hover:text-white transition-colors uppercase tracking-[0.2em] text-xs font-semibold backdrop-blur-md px-4 py-2 rounded-full border border-white/10 hover:border-white/30"
           aria-label="Replay sequence"
         >
           Replay <RotateCcw className="w-3 h-3" />
