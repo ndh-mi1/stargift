@@ -103,13 +103,14 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const { controls } = useThree();
 
-  // Compute matrices and colors once
-  const { positions, colors, scales } = useMemo(() => {
+  // Compute matrices, colors, and seeds once
+  const { positions, colors, scales, seeds } = useMemo(() => {
     const tempObj = new THREE.Object3D();
     
     const pos = new Float32Array(stars.length * 3);
     const col = new Float32Array(stars.length * 3);
     const scl = new Float32Array(stars.length);
+    const sds = new Float32Array(stars.length);
 
     stars.forEach((star, i) => {
       // RA is in hours (0-24), so multiply by 15 to get degrees (0-360)
@@ -147,9 +148,12 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
       col[i*3] = c.r;
       col[i*3+1] = c.g;
       col[i*3+2] = c.b;
+      
+      // Random seed for shimmer
+      sds[i] = Math.random();
     });
       
-    return { positions: pos, colors: col, scales: scl };
+    return { positions: pos, colors: col, scales: scl, seeds: sds };
   }, [stars]);
 
   useEffect(() => {
@@ -207,6 +211,14 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [colors, stars.length, hoveredIdx]);
 
+  // Update time for the shader
+  const materialRef = useRef<THREE.ShaderMaterial>(null);
+  useFrame((state) => {
+    if (materialRef.current) {
+      materialRef.current.uniforms.uTime.value = state.clock.elapsedTime;
+    }
+  });
+
   return (
     <group>
       <instancedMesh 
@@ -247,9 +259,69 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
           }
         }}
       >
-        <sphereGeometry args={[0.5, 16, 16]} />
+        <sphereGeometry args={[0.5, 16, 16]}>
+          <instancedBufferAttribute attach="attributes-instanceSeed" args={[seeds, 1]} />
+        </sphereGeometry>
         
-        <meshBasicMaterial toneMapped={false} />
+        <shaderMaterial
+          ref={materialRef}
+          transparent={true}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          uniforms={{
+            uTime: { value: 0 }
+          }}
+          vertexShader={`
+            attribute vec3 instanceColor;
+            attribute float instanceSeed;
+            varying vec3 vColor;
+            varying float vSeed;
+            varying vec3 vNormal;
+            varying vec3 vViewPosition;
+
+            void main() {
+              vColor = instanceColor;
+              vSeed = instanceSeed;
+              
+              // Standard instancing normal calculation
+              mat3 m = mat3(modelMatrix * instanceMatrix);
+              vNormal = normalize(m * normal);
+              
+              vec4 mvPosition = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+              vViewPosition = -mvPosition.xyz;
+              
+              gl_Position = projectionMatrix * mvPosition;
+            }
+          `}
+          fragmentShader={`
+            uniform float uTime;
+            varying vec3 vColor;
+            varying float vSeed;
+            varying vec3 vNormal;
+            varying vec3 vViewPosition;
+
+            void main() {
+              float pulse = sin(uTime * 2.0 + vSeed * 6.28) * 0.3 + 0.7;
+              
+              vec3 normal = normalize(vNormal);
+              vec3 viewDir = normalize(vViewPosition);
+              
+              // Fresnel rim
+              float NdotV = max(dot(normal, viewDir), 0.0);
+              float fresnel = pow(1.0 - NdotV, 2.5);
+              
+              vec3 core = vColor * pulse;
+              vec3 halo = vColor * fresnel * 1.5;
+              
+              vec3 finalColor = core + halo;
+              
+              // Soft edge fade for atmospheric look
+              float alpha = smoothstep(0.0, 0.4, NdotV);
+
+              gl_FragColor = vec4(finalColor, alpha);
+            }
+          `}
+        />
       </instancedMesh>
 
       {/* Cinematic Tooltip */}
