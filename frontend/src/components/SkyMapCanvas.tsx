@@ -69,7 +69,18 @@ export default function SkyMapCanvas({
           makeDefault 
           minDistance={10} 
           maxDistance={250}
-          dollyToCursor={true}
+          dollyToCursor={false}
+          mouseButtons={{
+            left: 1, // rotate
+            middle: 8, // dolly
+            right: 0, // disable pan
+            wheel: 8 // dolly
+          }}
+          touches={{
+            one: 32, // touch rotate
+            two: 512, // touch dolly
+            three: 0 // disable pan
+          }}
         />
 
         <EffectComposer>

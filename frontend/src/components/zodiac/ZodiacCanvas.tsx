@@ -374,7 +374,7 @@ export default function ZodiacCanvas({ constellationId, highlightStarId, highlig
 
       <OrbitControls 
         enableZoom={!unboxingMode} 
-        enablePan={!unboxingMode} 
+        enablePan={false} 
         enableRotate={!unboxingMode}
         autoRotate={unboxingMode}
         autoRotateSpeed={0.8}
