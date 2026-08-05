@@ -321,17 +321,17 @@ function SolarSparks({ color }: { color: THREE.Color }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // Accretion Disk / Dust Ring
 // ═══════════════════════════════════════════════════════════════════════════════
-const DISK_VERT = /* glsl */ \`
+const DISK_VERT = /* glsl */ `
   varying vec3 vWorldPos;
   void main() {
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
     vWorldPos = worldPos.xyz;
     gl_Position = projectionMatrix * viewMatrix * worldPos;
   }
-\`;
+`;
 
-const DISK_FRAG = /* glsl */ \`
-  \${NOISE}
+const DISK_FRAG = /* glsl */ `
+  ${NOISE}
   uniform vec3 uColor;
   uniform float uTime;
   varying vec3 vWorldPos;
@@ -368,7 +368,7 @@ const DISK_FRAG = /* glsl */ \`
     // Apply color and multiply by alpha for additive blending
     gl_FragColor = vec4(uColor * alpha * 1.5, alpha);
   }
-\`;
+`;
 
 function AccretionDisk({ color }: { color: THREE.Color }) {
   const ref = useRef<THREE.Mesh>(null!);
