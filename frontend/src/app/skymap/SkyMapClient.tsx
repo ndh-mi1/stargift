@@ -71,7 +71,7 @@ export default function SkyMapClient() {
           <div className="flex flex-col gap-2">
             <button 
               onClick={() => setFilterMode("ALL")}
-              className={\`flex items-center justify-between p-2.5 rounded-lg border \${filterMode === 'ALL' ? 'bg-white/10 border-white/20' : 'bg-transparent border-transparent hover:bg-white/5'} transition-all text-left\`}
+              className={`flex items-center justify-between p-2.5 rounded-lg border ${filterMode === 'ALL' ? 'bg-white/10 border-white/20' : 'bg-transparent border-transparent hover:bg-white/5'} transition-all text-left`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-2.5 h-2.5 rounded-full bg-gray-400 shadow-[0_0_8px_rgba(156,163,175,0.5)]"></div>
@@ -81,7 +81,7 @@ export default function SkyMapClient() {
 
             <button 
               onClick={() => setFilterMode("NAMED")}
-              className={\`flex items-center justify-between p-2.5 rounded-lg border \${filterMode === 'NAMED' ? 'bg-gold-500/10 border-gold-500/30' : 'bg-transparent border-transparent hover:bg-white/5'} transition-all text-left\`}
+              className={`flex items-center justify-between p-2.5 rounded-lg border ${filterMode === 'NAMED' ? 'bg-gold-500/10 border-gold-500/30' : 'bg-transparent border-transparent hover:bg-white/5'} transition-all text-left`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-2.5 h-2.5 rounded-full bg-gold-400 shadow-[0_0_10px_rgba(201,168,76,0.8)]"></div>
@@ -92,7 +92,7 @@ export default function SkyMapClient() {
 
             <button 
               onClick={() => setFilterMode("AVAILABLE")}
-              className={\`flex items-center justify-between p-2.5 rounded-lg border \${filterMode === 'AVAILABLE' ? 'bg-blue-500/10 border-blue-500/30' : 'bg-transparent border-transparent hover:bg-white/5'} transition-all text-left\`}
+              className={`flex items-center justify-between p-2.5 rounded-lg border ${filterMode === 'AVAILABLE' ? 'bg-blue-500/10 border-blue-500/30' : 'bg-transparent border-transparent hover:bg-white/5'} transition-all text-left`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-2.5 h-2.5 rounded-full bg-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.8)]"></div>
