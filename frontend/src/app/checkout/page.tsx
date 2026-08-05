@@ -75,9 +75,6 @@ function CheckoutForm() {
     setIsSubmitting(true);
 
     try {
-      // NOTE: In sprint 3, auth will be added. Here we mock user_id in backend or it will fail.
-      // Wait, backend requires auth! We need a temporary token or we will get 401.
-      // For now, I will just call the API. If backend throws 401, we show error.
       const response = await api.orders.checkout({
         star_id: star.id,
         custom_name: customName,

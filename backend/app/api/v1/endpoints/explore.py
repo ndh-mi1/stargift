@@ -137,7 +137,7 @@ def get_star_detail(star_id: int, db: Session = Depends(get_db)):
         .first()
     )
     if row is None:
-        raise HTTPException(status_code=404, detail="Ngôi sao không tồn tại.")
+        raise HTTPException(status_code=404, detail="Star not found")
 
     catalog, inventory = row
     return StarDetail(

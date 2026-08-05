@@ -44,7 +44,7 @@ def create_checkout(
         db.rollback()
         raise HTTPException(
             status_code=409,
-            detail="Ngôi sao này vừa được người khác giữ chỗ hoặc không còn khả dụng.",
+            detail="Star is no longer available",
         )
 
     # ---- BƯỚC 2: Set RESERVED trong CÙNG transaction đang giữ khoá ----
@@ -93,7 +93,7 @@ def create_checkout(
         )
     except stripe.error.StripeError as e:
         db.rollback()
-        raise HTTPException(status_code=502, detail=f"Lỗi khởi tạo thanh toán: {str(e)}")
+        raise HTTPException(status_code=502, detail="Payment gateway error")
 
     db.add(Payment(
         order_id=order.id,

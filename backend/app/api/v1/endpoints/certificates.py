@@ -34,11 +34,11 @@ def get_certificate(cert_code: str, db: Session = Depends(get_db)):
     """
     cert = db.query(Certificate).filter(Certificate.cert_code == cert_code).first()
     if cert is None:
-        raise HTTPException(status_code=404, detail="Certificate không tồn tại.")
+        raise HTTPException(status_code=404, detail="Certificate not found")
 
     order = db.query(Order).filter(Order.id == cert.order_id).first()
     if order is None:
-        raise HTTPException(status_code=404, detail="Order không tồn tại.")
+        raise HTTPException(status_code=404, detail="Order not found")
 
     star = db.query(StarCatalog).filter(StarCatalog.id == order.star_id).first()
 
