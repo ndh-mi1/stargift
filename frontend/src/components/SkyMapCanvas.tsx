@@ -212,7 +212,7 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
   }, [colors, stars.length, hoveredIdx]);
 
   // Update time for the shader
-  const materialRef = useRef<THREE.ShaderMaterial>(null);
+  const materialRef = useRef<any>(null);
   useFrame((state) => {
     if (materialRef.current) {
       materialRef.current.uniforms.uTime.value = state.clock.elapsedTime;
