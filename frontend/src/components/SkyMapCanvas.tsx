@@ -272,7 +272,6 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
             uTime: { value: 0 }
           }}
           vertexShader={`
-            attribute vec3 instanceColor;
             attribute float instanceSeed;
             varying vec3 vColor;
             varying float vSeed;
@@ -280,7 +279,12 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
             varying vec3 vViewPosition;
 
             void main() {
-              vColor = instanceColor;
+              #ifdef USE_INSTANCING_COLOR
+                vColor = instanceColor;
+              #else
+                vColor = vec3(1.0);
+              #endif
+              
               vSeed = instanceSeed;
               
               // Standard instancing normal calculation
