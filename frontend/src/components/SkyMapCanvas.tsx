@@ -58,10 +58,12 @@ export default function SkyMapCanvas({
         <color attach="background" args={["#020205"]} />
         <ambientLight intensity={0.2} />
         
-        {/* Background stars */}
-        <Stars radius={200} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
-        
-        <GalaxyMesh stars={stars} router={router} filterMode={filterMode} searchQuery={searchQuery} />
+        <RotatingUniverse>
+          {/* Background stars */}
+          <Stars radius={200} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
+          
+          <GalaxyMesh stars={stars} router={router} filterMode={filterMode} searchQuery={searchQuery} />
+        </RotatingUniverse>
 
         <CameraControls 
           makeDefault 
@@ -86,6 +88,20 @@ export default function SkyMapCanvas({
       </div>
     </div>
   );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Rotating Universe Wrapper
+// ═══════════════════════════════════════════════════════════════════════════════
+function RotatingUniverse({ children }: { children: React.ReactNode }) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame((_, delta) => {
+    if (ref.current) {
+      // Extremely slow rotation (approx 1 rotation every 10 minutes)
+      ref.current.rotation.y += 0.01 * delta;
+    }
+  });
+  return <group ref={ref}>{children}</group>;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -247,6 +263,12 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
                 positions[e.instanceId*3+1], 
                 positions[e.instanceId*3+2]
               );
+              
+              // Transform to world space because the parent group might be rotating
+              if (meshRef.current) {
+                meshRef.current.localToWorld(target);
+              }
+
               // Calculate a point 20 units away from the star, looking at the star
               const dir = target.clone().normalize();
               const camPos = target.clone().add(dir.multiplyScalar(20));
