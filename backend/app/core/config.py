@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     # ── Database ──────────────────────────────────────────────────────────────
     # Connection string tới Supabase Postgres - dùng connection pooler port 6543
     database_url: str
+    redis_url: str = ""
 
     # ── Stripe ────────────────────────────────────────────────────────────────
     stripe_secret_key: str

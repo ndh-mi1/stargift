@@ -27,7 +27,13 @@ app = FastAPI(
 
 @app.on_event("startup")
 async def startup():
-    FastAPICache.init(InMemoryBackend(), prefix="fastapi-cache")
+    if settings.environment == "production" and settings.redis_url:
+        from fastapi_cache.backends.redis import RedisBackend
+        from redis import asyncio as aioredis
+        redis = aioredis.from_url(settings.redis_url, encoding="utf8", decode_responses=True)
+        FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
+    else:
+        FastAPICache.init(InMemoryBackend(), prefix="fastapi-cache")
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -38,9 +44,10 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 # tương thích với wildcard origin).
 allowed_origins = [
     settings.frontend_url,          # e.g. http://localhost:3000
-    "http://127.0.0.1:3000",
     "https://stargift-registry.vercel.app",  # Production domain
 ]
+if settings.environment != "production":
+    allowed_origins.append("http://127.0.0.1:3000")
 
 app.add_middleware(
     CORSMiddleware,
