@@ -80,42 +80,42 @@ export default function MyStarConstellationPage() {
         </div>
 
         {/* Bottom Details Panel */}
-        <div className="w-full max-w-md pointer-events-auto">
-          <div className="bg-black/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-[0_0_40px_rgba(0,0,0,0.8)]">
+        <div className="w-full max-w-sm pointer-events-auto">
+          <div className="bg-black/60 backdrop-blur-xl border border-white/10 rounded-2xl p-5 shadow-[0_0_40px_rgba(0,0,0,0.8)]">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full bg-gold-500/20 border border-gold-500/50 flex items-center justify-center shadow-[0_0_15px_rgba(201,168,76,0.4)]">
-                <Star className="w-5 h-5 text-gold-400" fill="currentColor" />
+              <div className="w-8 h-8 rounded-full bg-gold-500/20 border border-gold-500/50 flex items-center justify-center shadow-[0_0_15px_rgba(201,168,76,0.4)]">
+                <Star className="w-4 h-4 text-gold-400" fill="currentColor" />
               </div>
               <div>
-                <h1 className="font-heading text-2xl text-white drop-shadow-md">{cert.star_name}</h1>
-                <p className="text-gold-400 text-xs font-mono tracking-widest uppercase">Official Registry</p>
+                <h1 className="font-heading text-xl text-white drop-shadow-md">{cert.star_name}</h1>
+                <p className="text-gold-400 text-[10px] font-mono tracking-widest uppercase">Official Registry</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mt-6 border-t border-white/10 pt-6">
+            <div className="grid grid-cols-2 gap-3 mt-5 border-t border-white/10 pt-5">
               <div>
-                <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">Constellation</p>
-                <p className="text-gray-200 font-medium">{cert.constellation}</p>
+                <p className="text-gray-500 text-[10px] uppercase tracking-wider mb-0.5">Constellation</p>
+                <p className="text-gray-200 text-sm font-medium">{cert.constellation}</p>
               </div>
               <div>
-                <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">Star ID</p>
+                <p className="text-gray-500 text-[10px] uppercase tracking-wider mb-0.5">Star ID</p>
                 <p className="text-gray-200 font-mono text-sm">HIP {cert.star_id}</p>
               </div>
               <div>
-                <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">Dedicated To</p>
-                <p className="text-gray-200 font-medium">{cert.recipient_name}</p>
+                <p className="text-gray-500 text-[10px] uppercase tracking-wider mb-0.5">Dedicated To</p>
+                <p className="text-gray-200 text-sm font-medium">{cert.recipient_name}</p>
               </div>
               {cert.sender_name && (
                 <div>
-                  <p className="text-gray-500 text-xs uppercase tracking-wider mb-1">Gifted By</p>
-                  <p className="text-gray-200 font-medium">{cert.sender_name}</p>
+                  <p className="text-gray-500 text-[10px] uppercase tracking-wider mb-0.5">Gifted By</p>
+                  <p className="text-gray-200 text-sm font-medium">{cert.sender_name}</p>
                 </div>
               )}
             </div>
 
             <Link
               href={`/certificate/${code}`}
-              className="mt-6 w-full py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium rounded-xl flex items-center justify-center gap-2 transition-colors"
+              className="mt-5 w-full py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium text-sm rounded-xl flex items-center justify-center gap-2 transition-colors"
             >
               View Official Certificate
             </Link>

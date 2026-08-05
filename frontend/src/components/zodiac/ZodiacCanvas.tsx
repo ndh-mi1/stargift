@@ -151,16 +151,16 @@ function StarNode({ pos, star, isHovered, onHover, onClick, isHighlighted, highl
 
       {/* Tooltip for hover OR Permanent label for Highlighted Star */}
       {(isHovered || isHighlighted) && star && (
-        <Html center position={[0, -1.2, 0]} className={`pointer-events-none z-50 ${isHighlighted ? 'scale-125' : ''}`}>
-          <div className={`backdrop-blur-md px-4 py-3 rounded-xl whitespace-nowrap shadow-[0_0_30px_rgba(0,0,0,0.8)] ${
+        <Html center position={[0, -1.2, 0]} className={`pointer-events-none z-50 ${isHighlighted ? 'scale-110' : ''}`}>
+          <div className={`backdrop-blur-md px-3 py-2 rounded-xl whitespace-nowrap shadow-[0_0_30px_rgba(0,0,0,0.8)] ${
             isHighlighted 
               ? 'bg-gradient-to-b from-space-900/90 to-space-950/90 border-2 border-gold-400 text-center animate-pulse shadow-[0_0_20px_rgba(201,168,76,0.3)]' 
               : 'bg-space-950/90 border border-white/10 text-white'
           }`}>
             {isHighlighted ? (
               <>
-                <p className="font-heading font-bold text-xl text-white mb-1 drop-shadow-md">{highlightCustomName}</p>
-                <p className="text-gold-500/80 font-mono text-[10px]">HIP {star.id}</p>
+                <p className="font-heading font-bold text-lg text-white mb-0.5 drop-shadow-md">{highlightCustomName}</p>
+                <p className="text-gold-500/80 font-mono text-[9px]">HIP {star.id}</p>
               </>
             ) : star.status === "SOLD" ? (
               <>
