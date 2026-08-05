@@ -165,7 +165,7 @@ const STAR_FRAG = /* glsl */ `
 
     // Limb darkening (edges darker, center brighter) to give it a 3D volume feel
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    float NdotV = clamp(dot(vNormal, viewDir), 0.0, 1.0);
+    float NdotV = clamp(abs(dot(vNormal, viewDir)), 0.0, 1.0);
     float limb = pow(NdotV, 0.85);
 
     // Keep the edge bright so it merges with the volumetric corona
@@ -367,12 +367,12 @@ function CinematicStar({ colorHex }: { colorHex: string }) {
   // Less extreme lerp toward white — keeps hot regions saturated instead of blowing to near-white
   const hotColor = useMemo(() => baseColor.clone().lerp(new THREE.Color(1.0, 0.95, 0.8), 0.45), [baseColor]);
   // Dark regions lerp toward a deep tinted shade rather than pure black, so shadows still read as "star"
-  const darkColor = useMemo(() => baseColor.clone().lerp(new THREE.Color(0.02, 0.0, 0.05), 0.5).multiplyScalar(0.8), [baseColor]);
+  const darkColor = useMemo(() => baseColor.clone().lerp(new THREE.Color(0.15, 0.05, 0.2), 0.6).multiplyScalar(1.2), [baseColor]);
 
   // Core plasma uniforms
   const coreUniforms = useMemo(() => ({
     uTime: { value: 0 },
-    uDisplacement: { value: 0.05 }, // reduced wrinkle amplitude
+    uDisplacement: { value: 0.02 }, // much softer wrinkles to remove spikes
     uColorBase: { value: baseColor },
     uColorHot: { value: hotColor },
     uColorDark: { value: darkColor },
