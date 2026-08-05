@@ -315,6 +315,48 @@ def generate_certificate_task(order_id: str, db: Session):
             frontend_url=settings.frontend_url,
         )
 
+def regenerate_certificate_pdf(order_id: str):
+    from app.core.database import SessionLocal
+    from app.models import Order
+    from app.models.star import StarCatalog
+    
+    db = SessionLocal()
+    try:
+        order = db.query(Order).filter(Order.id == order_id).first()
+        if not order or not order.certificate_code:
+            return
+            
+        star = db.query(StarCatalog).filter(StarCatalog.id == order.star_id).first()
+        if not star:
+            return
+
+        user_email = _get_user_email(str(order.user_id))
+        theme = getattr(order, 'theme_name', 'gold')
+        
+        pdf_bytes = build_certificate_pdf(
+            theme_name=theme,
+            star_name=order.custom_name,
+            giftee_name=user_email or "Anonymous",
+            recipient_name=order.recipient_name,
+            ra=star.ra,
+            dec=star.dec,
+            constellation=star.constellation or "—",
+            cert_code=order.certificate_code,
+            message=order.message or "",
+            frontend_url=settings.frontend_url,
+        )
+        
+        # Overwrite file on Supabase
+        pdf_url = _upload_to_supabase(pdf_bytes, order.certificate_code)
+        if pdf_url:
+            print(f"[PDF] Certificate {order.certificate_code} regenerated successfully.")
+        else:
+            print(f"[PDF] Upload failed for order {order_id} during regeneration.")
+    except Exception as e:
+        print(f"[PDF] Regeneration failed: {e}")
+    finally:
+        db.close()
+
 def _upload_to_supabase(pdf_bytes: bytes, cert_code: str) -> str | None:
     try:
         import httpx

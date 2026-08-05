@@ -159,7 +159,6 @@ function StarNode({ pos, star, isHovered, onHover, onClick, isHighlighted, highl
           }`}>
             {isHighlighted ? (
               <>
-                <p className="font-heading tracking-widest text-gold-300 mb-1 uppercase text-xs">Your Star</p>
                 <p className="font-heading font-bold text-xl text-white mb-1 drop-shadow-md">{highlightCustomName}</p>
                 <p className="text-gold-500/80 font-mono text-[10px]">HIP {star.id}</p>
               </>

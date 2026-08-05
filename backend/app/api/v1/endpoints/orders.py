@@ -2,7 +2,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import stripe
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks
+from pydantic import BaseModel
 from sqlalchemy import text
 from app.core.rate_limit import limiter
 from sqlalchemy.orm import Session
@@ -125,4 +126,28 @@ def get_order(
     order = db.query(Order).filter(Order.id == order_id, Order.user_id == user_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found or access denied")
+    return order
+
+class UpdateNameRequest(BaseModel):
+    custom_name: str
+
+@router.patch("/{order_id}/name", response_model=OrderResponse)
+def update_order_name(
+    order_id: uuid.UUID,
+    payload: UpdateNameRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+):
+    order = db.query(Order).filter(Order.id == order_id, Order.user_id == user_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found or access denied")
+        
+    order.custom_name = payload.custom_name
+    db.commit()
+    db.refresh(order)
+    
+    from app.services.pdf_generator import regenerate_certificate_pdf
+    background_tasks.add_task(regenerate_certificate_pdf, str(order.id))
+    
     return order

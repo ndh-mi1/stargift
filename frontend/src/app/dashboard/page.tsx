@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Loader2, Download, Star, ExternalLink, ShieldCheck } from "lucide-react";
+import { Loader2, Download, Star, ExternalLink, ShieldCheck, Edit2 } from "lucide-react";
 import Link from "next/link";
 import BorderGlow from "@/components/BorderGlow";
 import ShareButton from "@/components/ui/ShareButton";
@@ -14,11 +14,28 @@ import Galaxy from "@/components/Galaxy";
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const { data: orders, isLoading: ordersLoading } = useSWR(
+  const { data: orders, isLoading: ordersLoading, mutate } = useSWR(
     user ? "myOrders" : null,
     api.orders.getMyOrders
   );
+
+  const handleEditName = async (orderId: string, currentName: string) => {
+    const newName = window.prompt("Enter new custom name for your star:", currentName);
+    if (!newName || newName.trim() === "" || newName === currentName) return;
+    
+    try {
+      setUpdatingId(orderId);
+      await api.orders.updateName(orderId, newName.trim());
+      mutate();
+      alert("Star name updated successfully! Please note it may take a few minutes for the new certificate PDF to be generated.");
+    } catch (e: any) {
+      alert("Failed to update name: " + (e.message || e));
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -89,7 +106,17 @@ export default function DashboardPage() {
                               <ShieldCheck className="w-3 h-3" />
                               Official
                             </div>
-                            <h3 className="text-2xl font-heading text-white">{order.custom_name}</h3>
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-2xl font-heading text-white">{order.custom_name}</h3>
+                              <button 
+                                onClick={() => handleEditName(order.id, order.custom_name)}
+                                disabled={updatingId === order.id}
+                                className="text-gray-500 hover:text-gold-400 transition-colors disabled:opacity-50"
+                                title="Edit Star Name"
+                              >
+                                {updatingId === order.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Edit2 className="w-4 h-4" />}
+                              </button>
+                            </div>
                             <p className="text-gold-400 text-sm font-mono mt-1">HIP {order.star_id}</p>
                           </div>
                           

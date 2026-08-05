@@ -72,6 +72,14 @@ export const api = {
     },
     getDetail: (orderId: string) => fetcher<OrderResponse>(`/orders/${orderId}`),
     getMyOrders: () => fetcher<OrderResponse[]>("/orders/my-orders"),
+    updateName: async (orderId: string, custom_name: string) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      return fetcher<OrderResponse>(`/orders/${orderId}/name`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ custom_name })
+      });
+    },
   },
   certificates: {
     getDetail: (code: string) => fetcher<CertificateData>(`/certificates/${code}`),
