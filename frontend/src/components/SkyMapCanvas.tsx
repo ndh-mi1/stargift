@@ -23,7 +23,13 @@ function getColorFromIndex(bv: number | null): THREE.Color {
   return color.setHex(0xff9966); // Red
 }
 
-export default function SkyMapCanvas() {
+export default function SkyMapCanvas({ 
+  filterMode = "ALL", 
+  searchQuery = "" 
+}: { 
+  filterMode?: "ALL" | "NAMED" | "AVAILABLE"; 
+  searchQuery?: string; 
+}) {
   const router = useRouter();
   const { data: stars, error, isLoading } = useSWR<SkyMapItem[]>(
     "skymap_data", 
@@ -55,7 +61,7 @@ export default function SkyMapCanvas() {
         {/* Background stars */}
         <Stars radius={200} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
         
-        <GalaxyMesh stars={stars} router={router} />
+        <GalaxyMesh stars={stars} router={router} filterMode={filterMode} searchQuery={searchQuery} />
 
         <OrbitControls 
           enablePan={false} 
@@ -87,7 +93,14 @@ export default function SkyMapCanvas() {
 // ═══════════════════════════════════════════════════════════════════════════════
 // Instanced Mesh for Stars
 // ═══════════════════════════════════════════════════════════════════════════════
-function GalaxyMesh({ stars, router }: { stars: SkyMapItem[], router: any }) {
+interface GalaxyMeshProps {
+  stars: SkyMapItem[];
+  router: any;
+  filterMode: "ALL" | "NAMED" | "AVAILABLE";
+  searchQuery: string;
+}
+
+function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
@@ -147,14 +160,35 @@ function GalaxyMesh({ stars, router }: { stars: SkyMapItem[], router: any }) {
     
     for (let i = 0; i < stars.length; i++) {
       tempObj.position.set(positions[i*3], positions[i*3+1], positions[i*3+2]);
-      const scale = scales[i];
-      // If hovered, make it bigger
-      tempObj.scale.set(i === hoveredIdx ? scale * 1.5 : scale, i === hoveredIdx ? scale * 1.5 : scale, i === hoveredIdx ? scale * 1.5 : scale);
+      
+      let scale = scales[i];
+      let isVisible = true;
+      const star = stars[i];
+
+      // Filtering logic
+      if (filterMode === "NAMED" && star.status !== "SOLD") isVisible = false;
+      if (filterMode === "AVAILABLE" && star.status === "SOLD") isVisible = false;
+
+      // Search logic
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const matchId = String(star.id).includes(q);
+        const matchName = star.custom_name?.toLowerCase().includes(q);
+        if (!matchId && !matchName) isVisible = false;
+      }
+
+      if (!isVisible) {
+        scale = 0;
+      } else if (i === hoveredIdx) {
+        scale *= 1.5;
+      }
+
+      tempObj.scale.set(scale, scale, scale);
       tempObj.updateMatrix();
       mesh.setMatrixAt(i, tempObj.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
-  }, [stars, positions, scales, hoveredIdx]);
+  }, [stars, positions, scales, hoveredIdx, filterMode, searchQuery]);
 
   useEffect(() => {
     if (!meshRef.current) return;
@@ -198,7 +232,7 @@ function GalaxyMesh({ stars, router }: { stars: SkyMapItem[], router: any }) {
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
 
-      {/* Hover Tooltip */}
+      {/* Cinematic Tooltip */}
       {hoveredIdx !== null && (
         <Html 
           position={[positions[hoveredIdx*3], positions[hoveredIdx*3+1], positions[hoveredIdx*3+2]]} 
@@ -206,23 +240,42 @@ function GalaxyMesh({ stars, router }: { stars: SkyMapItem[], router: any }) {
           distanceFactor={150}
           className="pointer-events-none z-50"
         >
-          <div className="bg-black/80 backdrop-blur-md border border-white/10 p-3 rounded-lg flex flex-col min-w-[150px] shadow-2xl">
-            {stars[hoveredIdx].status === "SOLD" ? (
-              <>
-                <span className="text-gold-400 font-bold text-lg mb-1">{stars[hoveredIdx].custom_name}</span>
-                <span className="text-xs text-gray-400">HIP {stars[hoveredIdx].id}</span>
-              </>
-            ) : (
-              <>
-                <span className="text-white font-bold mb-1">HIP {stars[hoveredIdx].id}</span>
-                <span className="text-xs text-green-400 font-bold border border-green-400/30 bg-green-400/10 px-2 py-0.5 rounded-full inline-block w-fit">
-                  AVAILABLE
-                </span>
-              </>
-            )}
-            <div className="mt-2 pt-2 border-t border-white/10 flex justify-between text-[10px] text-gray-500 font-mono">
-              <span>RA: {stars[hoveredIdx].ra.toFixed(2)}</span>
-              <span>DEC: {stars[hoveredIdx].dec.toFixed(2)}</span>
+          <div className="relative flex items-center justify-center font-mono">
+            {/* Target Crosshairs */}
+            <div className="absolute border border-white/20 rounded-full animate-[spin_4s_linear_infinite] w-8 h-8 pointer-events-none"></div>
+            <div className="absolute border-t-2 border-b-2 border-gold-500 rounded-full animate-[spin_3s_linear_infinite_reverse] w-12 h-12 pointer-events-none"></div>
+            
+            {/* Data Panel */}
+            <div className="absolute left-8 top-1/2 -translate-y-1/2 bg-black/60 backdrop-blur-xl border border-white/10 p-4 w-48 shadow-[0_0_20px_rgba(0,0,0,0.8)] rounded-md border-l-2 border-l-gold-500">
+              <div className="text-[9px] text-gold-400 font-mono tracking-[0.2em] uppercase mb-1 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></span>
+                TARGET LOCKED
+              </div>
+              
+              {stars[hoveredIdx].status === "SOLD" ? (
+                <>
+                  <div className="text-white font-bold text-sm tracking-wide truncate mt-1">{stars[hoveredIdx].custom_name}</div>
+                  <div className="text-[10px] text-gray-400 font-mono mt-1">HIP {stars[hoveredIdx].id}</div>
+                </>
+              ) : (
+                <>
+                  <div className="text-white font-bold text-sm tracking-wide mt-1">HIP {stars[hoveredIdx].id}</div>
+                  <div className="text-[9px] tracking-widest text-blue-400 font-mono mt-1.5 border border-blue-400/30 bg-blue-400/10 px-1.5 py-0.5 inline-block rounded-sm">
+                    [ AVAILABLE ]
+                  </div>
+                </>
+              )}
+              
+              <div className="mt-3 pt-2 border-t border-white/10 grid grid-cols-2 gap-2 text-[10px] text-gray-500 font-mono">
+                <div>
+                  <span className="block text-gray-600 mb-0.5">RA</span>
+                  <span className="text-gray-300">{stars[hoveredIdx].ra.toFixed(4)}°</span>
+                </div>
+                <div>
+                  <span className="block text-gray-600 mb-0.5">DEC</span>
+                  <span className="text-gray-300">{stars[hoveredIdx].dec.toFixed(4)}°</span>
+                </div>
+              </div>
             </div>
           </div>
         </Html>
