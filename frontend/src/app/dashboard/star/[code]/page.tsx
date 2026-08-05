@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import useSWR from "swr";
 import { api } from "@/lib/api";
-import { CertificateData } from "@/types";
+import { CertificateData, OrderResponse } from "@/types";
 import { Loader2, ArrowLeft, Star, Share2 } from "lucide-react";
 import Link from "next/link";
 import ZodiacCanvas from "@/components/zodiac/ZodiacCanvas";
@@ -18,6 +18,11 @@ export default function MyStarConstellationPage() {
   const { data: cert, error, isLoading } = useSWR<CertificateData>(
     ["certificate", code],
     () => api.certificates.getDetail(code)
+  );
+
+  const { data: myOrders } = useSWR<OrderResponse[]>(
+    "myOrders",
+    () => api.orders.getMyOrders()
   );
 
   if (isLoading) {
@@ -51,6 +56,7 @@ export default function MyStarConstellationPage() {
           highlightStarId={cert.star_id}
           highlightCustomName={cert.star_name}
           highlightStarColor={cert.star_color}
+          ownedStars={myOrders}
         />
       </div>
 

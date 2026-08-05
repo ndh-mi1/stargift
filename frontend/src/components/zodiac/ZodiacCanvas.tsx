@@ -195,7 +195,7 @@ function StarNode({ pos, star, isHovered, onHover, onClick, isHighlighted, highl
 // --------------------------------------------------------
 // ZodiacConstellation Component
 // --------------------------------------------------------
-function ZodiacConstellation({ constellationId, onSelectStar, highlightStarId, highlightCustomName, highlightStarColor }: { constellationId: string, onSelectStar: (id: number) => void, highlightStarId?: number, highlightCustomName?: string, highlightStarColor?: string }) {
+function ZodiacConstellation({ constellationId, onSelectStar, highlightStarId, highlightCustomName, highlightStarColor, ownedStars }: { constellationId: string, onSelectStar: (id: number) => void, highlightStarId?: number, highlightCustomName?: string, highlightStarColor?: string, ownedStars?: { star_id: number; custom_name: string }[] }) {
   const shape = useMemo(() => ZODIACS.find(z => z.id === constellationId), [constellationId]);
   const [dbStars, setDbStars] = useState<StarItem[]>([]);
   const [hoveredNode, setHoveredNode] = useState<number | null>(null);
@@ -258,7 +258,16 @@ function ZodiacConstellation({ constellationId, onSelectStar, highlightStarId, h
       {/* Structural nodes of the constellation */}
       {nodePositions.map((pos, i) => {
         const star = dbStars[i];
-        const isHighlighted = star ? star.id === highlightStarId : false;
+        const isPrimaryHighlighted = star ? star.id === highlightStarId : false;
+        
+        // Check if this star is owned by the user
+        const ownedStarMatch = ownedStars?.find(o => star && o.star_id === star.id);
+        const isHighlighted = isPrimaryHighlighted || !!ownedStarMatch;
+        
+        // Determine the display name
+        const displayName = isPrimaryHighlighted 
+          ? highlightCustomName 
+          : (ownedStarMatch?.custom_name || undefined);
         
         return (
           <StarNode 
@@ -271,7 +280,7 @@ function ZodiacConstellation({ constellationId, onSelectStar, highlightStarId, h
               if (star) onSelectStar(star.id);
             }}
             isHighlighted={isHighlighted}
-            highlightCustomName={isHighlighted ? highlightCustomName : undefined}
+            highlightCustomName={displayName}
           />
         );
       })}
@@ -308,6 +317,7 @@ interface ZodiacCanvasProps {
   highlightStarId?: number;
   highlightCustomName?: string;
   highlightStarColor?: string;
+  ownedStars?: { star_id: number; custom_name: string }[];
   unboxingMode?: boolean;
   hideBackground?: boolean;
 }
@@ -317,7 +327,7 @@ import Galaxy from "@/components/Galaxy";
 // --------------------------------------------------------
 // Main Canvas Component
 // --------------------------------------------------------
-export default function ZodiacCanvas({ constellationId, highlightStarId, highlightCustomName, highlightStarColor, unboxingMode = false, hideBackground = false }: ZodiacCanvasProps) {
+export default function ZodiacCanvas({ constellationId, highlightStarId, highlightCustomName, highlightStarColor, ownedStars, unboxingMode = false, hideBackground = false }: ZodiacCanvasProps) {
   const router = useRouter();
 
   return (
@@ -358,6 +368,7 @@ export default function ZodiacCanvas({ constellationId, highlightStarId, highlig
         highlightStarId={highlightStarId}
         highlightCustomName={highlightCustomName}
         highlightStarColor={highlightStarColor}
+        ownedStars={ownedStars}
       />
 
       <OrbitControls 
