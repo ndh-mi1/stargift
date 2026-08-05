@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     # ── Resend (Email) ────────────────────────────────────────────────────────
     resend_api_key: str = ""
 
+    # ── AI API Keys ───────────────────────────────────────────────────────────
+    gemini_api_key: str = ""
+
     # ── App Config ────────────────────────────────────────────────────────────
     frontend_url: str = "http://localhost:3000"
     reservation_minutes: int = 31
