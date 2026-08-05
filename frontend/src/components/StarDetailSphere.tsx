@@ -185,24 +185,13 @@ const STAR_FRAG = /* glsl */ `
 `;
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// Fresnel Atmosphere / Corona Shell
+// Volumetric Ray-marched Corona Shell
 // ═══════════════════════════════════════════════════════════════════════════════
 const CORONA_VERT = /* glsl */ `
-  ${NOISE}
-
-  uniform float uTime;
-
-  varying vec3 vNormal;
   varying vec3 vWorldPos;
 
   void main() {
-    // Subtle wobble on corona surface
-    vec3 nc = position * 2.0 + vec3(uTime * 0.1, uTime * 0.08, 0.0);
-    float disp = snoise(nc) * 0.08;
-    vec3 newPos = position + normal * disp;
-
-    vNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
-    vec4 worldPos = modelMatrix * vec4(newPos, 1.0);
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
     vWorldPos = worldPos.xyz;
     gl_Position = projectionMatrix * viewMatrix * worldPos;
   }
@@ -212,33 +201,82 @@ const CORONA_FRAG = /* glsl */ `
   ${NOISE}
 
   uniform vec3 uColor;
-  uniform float uPower;
-  uniform float uOpacity;
   uniform float uTime;
 
-  varying vec3 vNormal;
   varying vec3 vWorldPos;
 
+  // Sphere intersection at origin
+  vec2 iSphere(vec3 ro, vec3 rd, float rad) {
+    float b = dot(ro, rd);
+    float c = dot(ro, ro) - rad * rad;
+    float h = b * b - c;
+    if(h < 0.0) return vec2(-1.0);
+    h = sqrt(h);
+    return vec2(-b - h, -b + h);
+  }
+
   void main() {
-    vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    // Use abs() to ensure it works beautifully for both FrontSide and BackSide rendering
-    float NdotV = clamp(abs(dot(vNormal, viewDir)), 0.0, 1.0);
-    
-    // Instead of highest at the edge (which causes the bubble look),
-    // make it highest at the center and smoothly fade to 0 at the geometric edge.
-    float baseGlow = pow(NdotV, uPower);
+    vec3 ro = cameraPosition;
+    vec3 rd = normalize(vWorldPos - cameraPosition);
 
-    // Add ethereal magical noise rays radiating through the halo
-    vec3 p = normalize(vWorldPos) * 4.0;
-    float noiseGlow = fbm(p - vec3(uTime * 0.05, uTime * 0.1, 0.0));
-    noiseGlow = smoothstep(0.2, 0.8, noiseGlow);
+    float starRadius = 2.0;
+    float atmRadius = 4.0;
 
-    // Combine smooth gradient with ethereal noise rays — noise rays now modulate rather than add on top,
-    // so the halo has visible structure instead of a uniform soft blob
-    float intensity = baseGlow * mix(0.55, 1.0, noiseGlow) * uOpacity;
+    // Check intersection with outer atmosphere boundary
+    vec2 tAtm = iSphere(ro, rd, atmRadius);
+    if (tAtm.y < 0.0) discard;
     
-    // Multiply color to ensure pure black is 0 intensity for additive blending
-    gl_FragColor = vec4(uColor * intensity, intensity);
+    // Ray entry and exit points in the atmosphere
+    float tMin = max(0.0, tAtm.x);
+    float tMax = tAtm.y;
+
+    // Check intersection with the star itself
+    vec2 tStar = iSphere(ro, rd, starRadius);
+    if (tStar.x > 0.0) {
+      tMax = min(tMax, tStar.x); // stop marching when hitting the star surface
+    }
+
+    int steps = 16;
+    float dt = (tMax - tMin) / float(steps);
+    float t = tMin;
+    
+    float totalLight = 0.0;
+    float totalDensity = 0.0;
+
+    // Raymarch loop
+    for(int i = 0; i < 16; i++) {
+      vec3 p = ro + rd * (t + dt * 0.5);
+      float r = length(p);
+      
+      // Altitude mapping (0 at surface, 1 at atmosphere edge)
+      float h = (r - starRadius) / (atmRadius - starRadius);
+      h = clamp(h, 0.0, 1.0);
+      
+      // Base exponential density
+      float density = exp(-h * 5.0);
+
+      // Add noise to create wispy prominences/flares
+      vec3 q = p * 1.5;
+      float noiseLayer = snoise(q - normalize(p) * uTime * 1.5 + vec3(0.0, uTime, 0.0));
+      noiseLayer = noiseLayer * 0.5 + 0.5; // map to 0-1
+      
+      // Modulate density to create fiery clumps
+      density *= mix(0.3, 1.7, pow(noiseLayer, 2.0));
+      
+      totalDensity += density * dt;
+      // Light scattered toward the camera
+      totalLight += density * exp(-h * 2.0) * dt;
+      
+      t += dt;
+    }
+
+    // Opacity based on accumulated density
+    float alpha = 1.0 - exp(-totalDensity * 0.5);
+    
+    // Final fiery color
+    vec3 col = uColor * totalLight * 1.2;
+
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 
@@ -337,27 +375,16 @@ function CinematicStar({ colorHex }: { colorHex: string }) {
     uColorDark: { value: darkColor },
   }), [baseColor, hotColor, darkColor]);
 
-  // Inner corona — narrower, punchier rim instead of a soft glowing egg
+  // Volumetric Corona uniforms
   const coronaUniforms = useMemo(() => ({
     uTime: { value: 0 },
-    uColor: { value: baseColor.clone().lerp(hotColor, 0.4) },
-    uPower: { value: 2.4 }, // sharper falloff so it hugs the surface
-    uOpacity: { value: 0.75 },
+    uColor: { value: baseColor.clone().lerp(hotColor, 0.3) }
   }), [baseColor, hotColor]);
-
-  // Outer soft halo — pulled back further so it reads as atmosphere, not a second sphere
-  const haloUniforms = useMemo(() => ({
-    uTime: { value: 0 },
-    uColor: { value: baseColor.clone().lerp(new THREE.Color(1, 0.95, 0.85), 0.15) },
-    uPower: { value: 3.4 },
-    uOpacity: { value: 0.35 },
-  }), [baseColor]);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     coreUniforms.uTime.value = t;
     coronaUniforms.uTime.value = t;
-    haloUniforms.uTime.value = t;
   });
 
   return (
@@ -375,27 +402,14 @@ function CinematicStar({ colorHex }: { colorHex: string }) {
         />
       </mesh>
 
-      {/* ── Inner corona (Fresnel rim) ── */}
+      {/* ── Volumetric Corona ── */}
       <mesh>
-        <sphereGeometry args={[2.25, 64, 64]} />
+        {/* Render on a sphere large enough to contain the atmosphere */}
+        <sphereGeometry args={[4.0, 64, 64]} />
         <shaderMaterial
           vertexShader={CORONA_VERT}
           fragmentShader={CORONA_FRAG}
           uniforms={coronaUniforms}
-          transparent
-          blending={THREE.AdditiveBlending}
-          side={THREE.BackSide}
-          depthWrite={false}
-        />
-      </mesh>
-
-      {/* ── Outer halo ── */}
-      <mesh>
-        <sphereGeometry args={[4.0, 48, 48]} />
-        <shaderMaterial
-          vertexShader={CORONA_VERT}
-          fragmentShader={CORONA_FRAG}
-          uniforms={haloUniforms}
           transparent
           blending={THREE.AdditiveBlending}
           side={THREE.BackSide}
