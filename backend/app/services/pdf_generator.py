@@ -19,10 +19,10 @@ ASSETS_DIR = Path(__file__).parent.parent / "assets"
 # Đăng ký Fonts
 try:
     pdfmetrics.registerFont(TTFont('Cinzel-Bold', str(ASSETS_DIR / 'fonts' / 'Cinzel-Bold.ttf')))
-    pdfmetrics.registerFont(TTFont('EBGaramond-Regular', str(ASSETS_DIR / 'fonts' / 'EBGaramond-Regular.ttf')))
-    pdfmetrics.registerFont(TTFont('EBGaramond-Italic', str(ASSETS_DIR / 'fonts' / 'EBGaramond-Italic.ttf')))
+    pdfmetrics.registerFont(TTFont('JimNightshade-Regular', str(ASSETS_DIR / 'fonts' / 'JimNightshade-Regular.ttf')))
     pdfmetrics.registerFont(TTFont('CormorantGaramond-Regular', str(ASSETS_DIR / 'fonts' / 'CormorantGaramond-Regular.ttf')))
     pdfmetrics.registerFont(TTFont('CormorantGaramond-SemiBold', str(ASSETS_DIR / 'fonts' / 'CormorantGaramond-SemiBold.ttf')))
+    pdfmetrics.registerFont(TTFont('CormorantGaramond-Italic', str(ASSETS_DIR / 'fonts' / 'CormorantGaramond-Italic.ttf')))
 except Exception as e:
     print(f"Warning: Fonts not found: {e}")
 
@@ -173,15 +173,15 @@ def build_certificate_pdf(
     # 4. Body Paragraph
     y_body_top = y_recipient - 35
     body_text = "This star has been symbolically dedicated and permanently recorded<br/>in the STARGIFT Registry under the chosen name"
-    p_h = _draw_paragraph(c, y_body_top, body_text, "EBGaramond-Regular", 26, c_colors["body"], SAFE_WIDTH * 0.85, line_height_mult=1.3)
+    p_h = _draw_paragraph(c, y_body_top, body_text, "CormorantGaramond-Regular", 26, c_colors["body"], SAFE_WIDTH * 0.85, line_height_mult=1.3)
     
     # 5. Star Name
     y_star_name = y_body_top - p_h - 70
-    _draw_text(c, y_star_name, 60, star_name.upper(), c_colors["star_name"], font="Cinzel-Bold", char_space=2)
+    _draw_text(c, y_star_name, 90, star_name.title(), c_colors["star_name"], font="JimNightshade-Regular", char_space=0)
     
     # 6. Dedication
     y_dedicated_label = y_star_name - 55
-    _draw_text(c, y_dedicated_label, 24, "Dedicated with Love by", c_colors["subtitle"], font="EBGaramond-Italic")
+    _draw_text(c, y_dedicated_label, 24, "Dedicated with Love by", c_colors["subtitle"], font="CormorantGaramond-Italic")
     
     y_sender = y_dedicated_label - 40
     _draw_text(c, y_sender, 36, giftee_name, c_colors["title"], font="CormorantGaramond-Regular")
@@ -191,30 +191,30 @@ def build_certificate_pdf(
     col_spacing = 350
     # Left Column
     _draw_text(c, y_astro_top, 18, "RIGHT ASCENSION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1, x_override=SAFE_CENTER_X - col_spacing)
-    _draw_text(c, y_astro_top - 30, 24, f"{ra:.6f}°", c_colors["body"], font="EBGaramond-Regular", x_override=SAFE_CENTER_X - col_spacing)
+    _draw_text(c, y_astro_top - 30, 24, f"{ra:.6f}°", c_colors["body"], font="CormorantGaramond-Regular", x_override=SAFE_CENTER_X - col_spacing)
     
     # Center Column
     _draw_text(c, y_astro_top, 18, "DECLINATION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1)
-    _draw_text(c, y_astro_top - 30, 24, f"{dec:+.6f}°", c_colors["body"], font="EBGaramond-Regular")
+    _draw_text(c, y_astro_top - 30, 24, f"{dec:+.6f}°", c_colors["body"], font="CormorantGaramond-Regular")
     
     # Right Column
     _draw_text(c, y_astro_top, 18, "CONSTELLATION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1, x_override=SAFE_CENTER_X + col_spacing)
-    _draw_text(c, y_astro_top - 30, 24, constellation or "—", c_colors["body"], font="EBGaramond-Regular", x_override=SAFE_CENTER_X + col_spacing)
+    _draw_text(c, y_astro_top - 30, 24, constellation or "—", c_colors["body"], font="CormorantGaramond-Regular", x_override=SAFE_CENTER_X + col_spacing)
     
     # 8. Quote (message custom)
     y_quote_top = y_astro_top - 75
     # Nếu user không ghi message thì lấy quote mặc định
     quote_text = message if message else '"May this star forever remind you<br/>that even across the darkest skies,<br/>there is always a light that belongs to you."'
-    _draw_paragraph(c, y_quote_top, f'"{quote_text}"' if not message else quote_text, "EBGaramond-Italic", 24, c_colors["quote"], SAFE_WIDTH * 0.85, line_height_mult=1.3)
+    _draw_paragraph(c, y_quote_top, f'"{quote_text}"' if not message else quote_text, "CormorantGaramond-Italic", 24, c_colors["quote"], SAFE_WIDTH * 0.85, line_height_mult=1.3)
     
     # 9. Footer
     y_footer = SAFE_END_Y + 45
     date_str = datetime.now(timezone.utc).strftime("%d %B %Y")
     
     # Right Footer (3 lines)
-    _draw_text(c, y_footer + 50, 18, "Issued on", c_colors["footer"], font="EBGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
+    _draw_text(c, y_footer + 50, 18, "Issued on", c_colors["footer"], font="CormorantGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
     _draw_text(c, y_footer + 25, 22, date_str, c_colors["footer"], font="CormorantGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
-    _draw_text(c, y_footer, 18, f"Certificate ID: {cert_code}", c_colors["footer"], font="EBGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
+    _draw_text(c, y_footer, 18, f"Certificate ID: {cert_code}", c_colors["footer"], font="CormorantGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
 
     # QR Code
     try:
