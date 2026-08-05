@@ -61,7 +61,7 @@ export default function MyStarConstellationPage() {
       </div>
 
       {/* UI Overlay */}
-      <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-6 md:p-8">
+      <div className="absolute inset-0 z-10 pointer-events-none flex flex-col justify-between p-6 md:p-8">
         
         {/* Top Bar */}
         <div className="flex justify-between items-start pointer-events-auto">
