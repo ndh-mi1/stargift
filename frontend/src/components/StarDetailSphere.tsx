@@ -319,90 +319,6 @@ function SolarSparks({ color }: { color: THREE.Color }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// Accretion Disk / Dust Ring
-// ═══════════════════════════════════════════════════════════════════════════════
-const DISK_VERT = /* glsl */ `
-  varying vec3 vWorldPos;
-  void main() {
-    vec4 worldPos = modelMatrix * vec4(position, 1.0);
-    vWorldPos = worldPos.xyz;
-    gl_Position = projectionMatrix * viewMatrix * worldPos;
-  }
-`;
-
-const DISK_FRAG = /* glsl */ `
-  ${NOISE}
-  uniform vec3 uColor;
-  uniform float uTime;
-  varying vec3 vWorldPos;
-
-  void main() {
-    vec2 p = vWorldPos.xz; 
-    float r = length(p);
-    float angle = atan(p.y, p.x);
-    
-    float innerR = 2.5;
-    float outerR = 6.5;
-    float normR = clamp((r - innerR) / (outerR - innerR), 0.0, 1.0);
-
-    // Fade edges radially
-    float fade = smoothstep(0.0, 0.3, normR) * smoothstep(1.0, 0.4, normR);
-    
-    // Add swirling noise along angle and radius
-    float swirl = fbm(vec3(r * 1.5, angle * 3.0 - uTime * 0.4, uTime * 0.15));
-    float detail = fbm(vec3(r * 4.0, angle * 8.0 + uTime * 0.2, 0.0));
-    
-    float dust = mix(swirl, detail, 0.4);
-    dust = smoothstep(0.35, 0.75, dust);
-    
-    // Add thin luminous rings
-    float rings = abs(sin(r * 24.0 - uTime * 1.5));
-    rings = pow(1.0 - rings, 12.0);
-
-    float alpha = (dust * 0.5 + rings * 0.6) * fade;
-    
-    // Inner glow closer to star
-    float innerGlow = pow(1.0 - normR, 3.0) * 0.6;
-    alpha += innerGlow * fade;
-
-    // Apply color and multiply by alpha for additive blending
-    gl_FragColor = vec4(uColor * alpha * 1.5, alpha);
-  }
-`;
-
-function AccretionDisk({ color }: { color: THREE.Color }) {
-  const ref = useRef<THREE.Mesh>(null!);
-  const uniforms = useMemo(() => ({
-    uColor: { value: color },
-    uTime: { value: 0 },
-  }), [color]);
-
-  useFrame(({ clock }) => {
-    if (ref.current) {
-      (ref.current.material as THREE.ShaderMaterial).uniforms.uTime.value = clock.elapsedTime;
-      // Slight tilt/wobble for dynamism
-      ref.current.rotation.x = -Math.PI / 2 + Math.sin(clock.elapsedTime * 0.3) * 0.04;
-      ref.current.rotation.y = Math.cos(clock.elapsedTime * 0.2) * 0.04;
-    }
-  });
-
-  return (
-    <mesh ref={ref} rotation-x={-Math.PI / 2}>
-      <ringGeometry args={[2.5, 6.5, 128]} />
-      <shaderMaterial 
-        vertexShader={DISK_VERT}
-        fragmentShader={DISK_FRAG}
-        uniforms={uniforms}
-        transparent
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
 // Main Cinematic Star
 // ═══════════════════════════════════════════════════════════════════════════════
 function CinematicStar({ colorHex }: { colorHex: string }) {
@@ -447,7 +363,7 @@ function CinematicStar({ colorHex }: { colorHex: string }) {
   return (
     <group>
       {/* Core light (mostly cosmetic here since the plasma shader is self-lit, but keeps the scene from being fully unlit) */}
-      <pointLight color={baseColor} intensity={3.5} distance={35} decay={2} />
+      <pointLight color={baseColor} intensity={5.0} distance={35} decay={2} />
 
       {/* ── Plasma body ── */}
       <mesh>
@@ -489,9 +405,6 @@ function CinematicStar({ colorHex }: { colorHex: string }) {
 
       {/* ── Sparks ── */}
       <SolarSparks color={hotColor} />
-
-      {/* ── Ethereal Dust Ring ── */}
-      <AccretionDisk color={hotColor} />
     </group>
   );
 }
@@ -578,11 +491,11 @@ export default function StarDetailSphere({ colorHex, warpIn = false, active = tr
         <EffectComposerPass>
           {/* Wide soft bloom — toned down so surface detail survives instead of washing to white */}
           <BloomPass
-            luminanceThreshold={0.55}
+            luminanceThreshold={0.45}
             luminanceSmoothing={0.85}
-            intensity={1.3}
+            intensity={1.8}
             mipmapBlur
-            radius={0.7}
+            radius={0.8}
           />
           {/* Tight hot-core bloom for the brightest filaments only */}
           <BloomPass
