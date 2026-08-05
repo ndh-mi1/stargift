@@ -136,6 +136,11 @@ const STAR_FRAG = /* glsl */ `
     float q = fbm(p - vec3(0.0, uTime * 0.1, uTime * 0.05));
     float r = fbm(p + q * 2.5 + vec3(uTime * 0.15, -uTime * 0.05, 0.0));
     
+    // Cellular granulation (Voronoi/ridge-like)
+    float gran = snoise(sp * 8.0 + vec3(0.0, uTime * 0.2, 0.0));
+    gran = 1.0 - abs(gran);
+    gran = pow(gran, 4.0);
+
     // Ethereal flow bands
     float flow = fbm(p + r * 3.5);
     flow = smoothstep(0.1, 0.9, flow);
@@ -149,8 +154,9 @@ const STAR_FRAG = /* glsl */ `
     darkPatches = smoothstep(0.0, 1.0, darkPatches);
 
     // Combine into heat mapping — sharpened so mid-tones don't wash into one flat glow
-    float heat = clamp(flow * 0.7 + threads * 0.4 + vDisp * 0.4, 0.0, 1.0);
-    heat = smoothstep(0.15, 0.95, heat); // more contrast between hot & cool regions
+    // We add granulation into the mix!
+    float heat = clamp(flow * 0.7 + threads * 0.4 + vDisp * 0.4 + gran * 0.5, 0.0, 1.0);
+    heat = smoothstep(0.15, 0.95, heat);
 
     // Color mixing logic
     vec3 color = mix(uColorBase, uColorDark, darkPatches * 0.15); // Base mixed with dark nebulous regions
@@ -313,6 +319,90 @@ function SolarSparks({ color }: { color: THREE.Color }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// Accretion Disk / Dust Ring
+// ═══════════════════════════════════════════════════════════════════════════════
+const DISK_VERT = /* glsl */ \`
+  varying vec3 vWorldPos;
+  void main() {
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPos = worldPos.xyz;
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+\`;
+
+const DISK_FRAG = /* glsl */ \`
+  \${NOISE}
+  uniform vec3 uColor;
+  uniform float uTime;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vec2 p = vWorldPos.xz; 
+    float r = length(p);
+    float angle = atan(p.y, p.x);
+    
+    float innerR = 2.5;
+    float outerR = 6.5;
+    float normR = clamp((r - innerR) / (outerR - innerR), 0.0, 1.0);
+
+    // Fade edges radially
+    float fade = smoothstep(0.0, 0.3, normR) * smoothstep(1.0, 0.4, normR);
+    
+    // Add swirling noise along angle and radius
+    float swirl = fbm(vec3(r * 1.5, angle * 3.0 - uTime * 0.4, uTime * 0.15));
+    float detail = fbm(vec3(r * 4.0, angle * 8.0 + uTime * 0.2, 0.0));
+    
+    float dust = mix(swirl, detail, 0.4);
+    dust = smoothstep(0.35, 0.75, dust);
+    
+    // Add thin luminous rings
+    float rings = abs(sin(r * 24.0 - uTime * 1.5));
+    rings = pow(1.0 - rings, 12.0);
+
+    float alpha = (dust * 0.5 + rings * 0.6) * fade;
+    
+    // Inner glow closer to star
+    float innerGlow = pow(1.0 - normR, 3.0) * 0.6;
+    alpha += innerGlow * fade;
+
+    // Apply color and multiply by alpha for additive blending
+    gl_FragColor = vec4(uColor * alpha * 1.5, alpha);
+  }
+\`;
+
+function AccretionDisk({ color }: { color: THREE.Color }) {
+  const ref = useRef<THREE.Mesh>(null!);
+  const uniforms = useMemo(() => ({
+    uColor: { value: color },
+    uTime: { value: 0 },
+  }), [color]);
+
+  useFrame(({ clock }) => {
+    if (ref.current) {
+      (ref.current.material as THREE.ShaderMaterial).uniforms.uTime.value = clock.elapsedTime;
+      // Slight tilt/wobble for dynamism
+      ref.current.rotation.x = -Math.PI / 2 + Math.sin(clock.elapsedTime * 0.3) * 0.04;
+      ref.current.rotation.y = Math.cos(clock.elapsedTime * 0.2) * 0.04;
+    }
+  });
+
+  return (
+    <mesh ref={ref} rotation-x={-Math.PI / 2}>
+      <ringGeometry args={[2.5, 6.5, 128]} />
+      <shaderMaterial 
+        vertexShader={DISK_VERT}
+        fragmentShader={DISK_FRAG}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // Main Cinematic Star
 // ═══════════════════════════════════════════════════════════════════════════════
 function CinematicStar({ colorHex }: { colorHex: string }) {
@@ -399,6 +489,9 @@ function CinematicStar({ colorHex }: { colorHex: string }) {
 
       {/* ── Sparks ── */}
       <SolarSparks color={hotColor} />
+
+      {/* ── Ethereal Dust Ring ── */}
+      <AccretionDisk color={hotColor} />
     </group>
   );
 }
