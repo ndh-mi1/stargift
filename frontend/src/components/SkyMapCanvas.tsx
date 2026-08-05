@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useRef, useMemo, useState, useEffect } from "react";
-import { Canvas } from "@react-three/fiber";
-import { OrbitControls, Stars, Html } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { CameraControls, Stars, Html } from "@react-three/drei";
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import * as THREE from "three";
 import useSWR from "swr";
@@ -63,13 +63,11 @@ export default function SkyMapCanvas({
         
         <GalaxyMesh stars={stars} router={router} filterMode={filterMode} searchQuery={searchQuery} />
 
-        <OrbitControls 
-          enablePan={false} 
-          enableZoom={true} 
+        <CameraControls 
+          makeDefault 
           minDistance={10} 
-          maxDistance={250} 
-          autoRotate 
-          autoRotateSpeed={0.5}
+          maxDistance={250}
+          dollyToCursor={true}
         />
 
         <EffectComposer>
@@ -103,14 +101,16 @@ interface GalaxyMeshProps {
 function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const { controls } = useThree();
 
-  // Compute matrices and colors once
-  const { positions, colors, scales } = useMemo(() => {
+  // Compute matrices, colors, and seeds once
+  const { positions, colors, scales, seeds } = useMemo(() => {
     const tempObj = new THREE.Object3D();
     
     const pos = new Float32Array(stars.length * 3);
     const col = new Float32Array(stars.length * 3);
     const scl = new Float32Array(stars.length);
+    const sds = new Float32Array(stars.length);
 
     stars.forEach((star, i) => {
       // RA is in hours (0-24), so multiply by 15 to get degrees (0-360)
@@ -148,9 +148,12 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
       col[i*3] = c.r;
       col[i*3+1] = c.g;
       col[i*3+2] = c.b;
+      
+      // Random seed for shimmer
+      sds[i] = Math.random();
     });
 
-    return { positions: pos, colors: col, scales: scl };
+    return { positions: pos, colors: col, scales: scl, seeds: sds };
   }, [stars]);
 
   useEffect(() => {
@@ -179,8 +182,12 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
 
       if (!isVisible) {
         scale = 0;
-      } else if (i === hoveredIdx) {
-        scale *= 1.5;
+      } else if (hoveredIdx !== null) {
+        if (i === hoveredIdx) {
+          scale *= 2.0; // Enlarge hovered star
+        } else {
+          scale *= 0.4; // Dim other stars (Focus Mode)
+        }
       }
 
       tempObj.scale.set(scale, scale, scale);
@@ -204,6 +211,14 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [colors, stars.length, hoveredIdx]);
 
+  // Update time for the shader
+  const materialRef = useRef<THREE.ShaderMaterial>(null);
+  useFrame((state) => {
+    if (materialRef.current) {
+      materialRef.current.uniforms.uTime.value = state.clock.elapsedTime;
+    }
+  });
+
   return (
     <group>
       <instancedMesh 
@@ -211,7 +226,7 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
         args={[undefined as any, undefined as any, stars.length]}
         onPointerMove={(e) => {
           e.stopPropagation();
-          if (e.instanceId !== undefined) {
+          if (e.instanceId !== undefined && e.instanceId !== hoveredIdx) {
             setHoveredIdx(e.instanceId);
             document.body.style.cursor = 'pointer';
           }
@@ -220,16 +235,86 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
           setHoveredIdx(null);
           document.body.style.cursor = 'auto';
         }}
-        onClick={(e) => {
+        onClick={async (e) => {
           e.stopPropagation();
           if (e.instanceId !== undefined) {
             const star = stars[e.instanceId];
+            
+            // Cinematic Camera Fly
+            if (controls) {
+              const target = new THREE.Vector3(
+                positions[e.instanceId*3], 
+                positions[e.instanceId*3+1], 
+                positions[e.instanceId*3+2]
+              );
+              // Calculate a point 20 units away from the star, looking at the star
+              const dir = target.clone().normalize();
+              const camPos = target.clone().add(dir.multiplyScalar(20));
+              
+              // @ts-ignore
+              await controls.setLookAt(camPos.x, camPos.y, camPos.z, target.x, target.y, target.z, true);
+            }
+            
             router.push(`/star/${star.id}`);
           }
         }}
       >
-        <sphereGeometry args={[0.5, 16, 16]} />
-        <meshBasicMaterial toneMapped={false} />
+        <sphereGeometry args={[0.5, 16, 16]}>
+          <instancedBufferAttribute attach="attributes-instanceSeed" args={[seeds, 1]} />
+        </sphereGeometry>
+        
+        <shaderMaterial
+          ref={materialRef}
+          transparent={true}
+          uniforms={{
+            uTime: { value: 0 }
+          }}
+          vertexShader={`
+            attribute vec3 instanceColor;
+            attribute float instanceSeed;
+            varying vec3 vColor;
+            varying float vSeed;
+            varying vec3 vNormal;
+            varying vec3 vViewPosition;
+
+            void main() {
+              vColor = instanceColor;
+              vSeed = instanceSeed;
+              
+              vec4 mvPosition = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+              vViewPosition = -mvPosition.xyz;
+              
+              mat3 m = mat3(modelMatrix * instanceMatrix);
+              vNormal = normalize(m * normal);
+              
+              gl_Position = projectionMatrix * mvPosition;
+            }
+          `}
+          fragmentShader={`
+            uniform float uTime;
+            varying vec3 vColor;
+            varying float vSeed;
+            varying vec3 vNormal;
+            varying vec3 vViewPosition;
+
+            void main() {
+              // Shimmer/Pulse: each star beats slightly out of phase
+              float pulse = sin(uTime * 1.5 + vSeed * 6.28) * 0.3 + 0.7;
+              
+              // Fresnel rim light for the corona effect
+              vec3 normal = normalize(vNormal);
+              vec3 viewDir = normalize(vViewPosition);
+              float rim = 1.0 - max(dot(viewDir, normal), 0.0);
+              rim = smoothstep(0.5, 1.0, rim);
+              
+              // Emissive core + Corona
+              vec3 finalColor = vColor * pulse;
+              finalColor += vColor * rim * 1.5;
+
+              gl_FragColor = vec4(finalColor, 1.0);
+            }
+          `}
+        />
       </instancedMesh>
 
       {/* Cinematic Tooltip */}
