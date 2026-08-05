@@ -287,8 +287,8 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
               
               vSeed = instanceSeed;
               
-              // Standard instancing normal calculation
-              mat3 m = mat3(modelMatrix * instanceMatrix);
+              // Standard instancing normal calculation in VIEW space
+              mat3 m = mat3(viewMatrix * modelMatrix * instanceMatrix);
               vNormal = normalize(m * normal);
               
               vec4 mvPosition = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
@@ -319,9 +319,10 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
               
               vec3 finalColor = core + halo;
               
-              // Soft edge fade for atmospheric look
-              float alpha = smoothstep(0.0, 0.4, NdotV);
+              // Soft edge fade for atmospheric look (anti-aliasing the edge)
+              float alpha = smoothstep(0.0, 0.2, NdotV);
 
+              // Additive blending uses alpha to multiply color, so the bright edge needs alpha
               gl_FragColor = vec4(finalColor, alpha);
             }
           `}
