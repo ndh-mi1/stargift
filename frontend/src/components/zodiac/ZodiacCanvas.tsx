@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Line, Stars, Html, Sparkles, OrbitControls, Cloud, Billboard } from "@react-three/drei";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
 import * as THREE from "three";
@@ -327,6 +327,16 @@ import Galaxy from "@/components/Galaxy";
 // --------------------------------------------------------
 // Main Canvas Component
 // --------------------------------------------------------
+function ClampedOrbitControls(props: any) {
+  const { controls } = useThree();
+  useFrame(() => {
+    if (controls) {
+      // @ts-ignore
+      controls.target.clampLength(0, 10);
+    }
+  });
+  return <OrbitControls {...props} />;
+}
 export default function ZodiacCanvas({ constellationId, highlightStarId, highlightCustomName, highlightStarColor, ownedStars, unboxingMode = false, hideBackground = false, active = true }: ZodiacCanvasProps) {
   const router = useRouter();
 
