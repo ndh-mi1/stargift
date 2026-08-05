@@ -140,7 +140,7 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
         c = getColorFromIndex(star.color_index);
         // Dim available stars slightly, and size based on magnitude (smaller magnitude = brighter/bigger)
         const mag = star.magnitude ?? 5;
-        const size = Math.max(0.5, 2.0 - (mag / 5)); // rough scaling
+        const size = Math.max(0.5, Math.min(3.0, 2.0 - (mag / 5))); // clamp between 0.5 and 3.0
         c.multiplyScalar(0.7); 
         scl[i] = size;
       }
