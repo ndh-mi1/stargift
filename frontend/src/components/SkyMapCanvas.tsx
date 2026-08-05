@@ -103,14 +103,13 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const { controls } = useThree();
 
-  // Compute matrices, colors, and seeds once
-  const { positions, colors, scales, seeds } = useMemo(() => {
+  // Compute matrices and colors once
+  const { positions, colors, scales } = useMemo(() => {
     const tempObj = new THREE.Object3D();
     
     const pos = new Float32Array(stars.length * 3);
     const col = new Float32Array(stars.length * 3);
     const scl = new Float32Array(stars.length);
-    const sds = new Float32Array(stars.length);
 
     stars.forEach((star, i) => {
       // RA is in hours (0-24), so multiply by 15 to get degrees (0-360)
@@ -149,11 +148,7 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
       col[i*3+1] = c.g;
       col[i*3+2] = c.b;
       
-      // Random seed for shimmer
-      sds[i] = Math.random();
-    });
-
-    return { positions: pos, colors: col, scales: scl, seeds: sds };
+    return { positions: pos, colors: col, scales: scl };
   }, [stars]);
 
   useEffect(() => {
@@ -211,14 +206,6 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [colors, stars.length, hoveredIdx]);
 
-  // Update time for the shader
-  const materialRef = useRef<any>(null);
-  useFrame((state) => {
-    if (materialRef.current) {
-      materialRef.current.uniforms.uTime.value = state.clock.elapsedTime;
-    }
-  });
-
   return (
     <group>
       <instancedMesh 
@@ -259,46 +246,9 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
           }
         }}
       >
-        <sphereGeometry args={[0.5, 16, 16]}>
-          <instancedBufferAttribute attach="attributes-instanceSeed" args={[seeds, 1]} />
-        </sphereGeometry>
+        <sphereGeometry args={[0.5, 16, 16]} />
         
-        <meshBasicMaterial 
-          toneMapped={false}
-          transparent={true}
-          onBeforeCompile={(shader) => {
-            shader.uniforms.uTime = { value: 0 };
-            materialRef.current = shader as any;
-
-            shader.vertexShader = `
-              attribute float instanceSeed;
-              varying float vSeed;
-              ${shader.vertexShader}
-            `.replace(
-              `#include <begin_vertex>`,
-              `
-              #include <begin_vertex>
-              vSeed = instanceSeed;
-              `
-            );
-
-            shader.fragmentShader = `
-              uniform float uTime;
-              varying float vSeed;
-              ${shader.fragmentShader}
-            `.replace(
-              `vec4 diffuseColor = vec4( diffuse, opacity );`,
-              `
-              vec4 diffuseColor = vec4( diffuse, opacity );
-              float pulse = sin(uTime * 1.5 + vSeed * 6.28) * 0.3 + 0.7;
-              diffuseColor.rgb *= pulse;
-              
-              // Corona glow approximation (since meshBasicMaterial has no normal)
-              // We use gl_PointCoord or just rely on Bloom for the glow.
-              `
-            );
-          }}
-        />
+        <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
 
       {/* Cinematic Tooltip */}
