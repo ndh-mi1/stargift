@@ -31,20 +31,10 @@ PAGE_H = 1536
 
 # Tọa độ User cung cấp
 SAFE_LEFT, SAFE_TOP_PX = 504, 365
-SAFE_RIGHT, SAFE_BOTTOM_PX = 2086, 1134
+safe_right, SAFE_BOTTOM_PX = 2086, 1134
 QR_LEFT, QR_TOP_PX = 2193, 1002
 QR_RIGHT, QR_BOTTOM_PX = 2507, 1316
 
-# Tính toán
-SAFE_CENTER_X = SAFE_LEFT + (SAFE_RIGHT - SAFE_LEFT) / 2
-SAFE_START_Y = PAGE_H - SAFE_TOP_PX
-SAFE_END_Y = PAGE_H - SAFE_BOTTOM_PX
-SAFE_WIDTH = SAFE_RIGHT - SAFE_LEFT
-BODY_WIDTH = SAFE_WIDTH * 0.85
-
-QR_X = QR_LEFT
-QR_Y = PAGE_H - QR_BOTTOM_PX
-QR_SIZE = QR_RIGHT - QR_LEFT
 
 THEMES = {
     "gold": {
@@ -97,7 +87,8 @@ def _hex_from_rgb(color_tuple):
     r, g, b = color_tuple
     return f"#{int(r*255):02x}{int(g*255):02x}{int(b*255):02x}"
 
-def _draw_text(c, y_offset, size, text, color, font="EBGaramond-Regular", align="center", x_override=None, char_space=0):
+def _draw_text(c, center_x, y_offset, size, text, color, font="EBGaramond-Regular", align="center", x_override=None, char_space=0, scale=1.0):
+    size = int(size * scale)
     if not text: return
     r, g, b = color
     c.setFillColorRGB(r, g, b)
@@ -105,7 +96,7 @@ def _draw_text(c, y_offset, size, text, color, font="EBGaramond-Regular", align=
     if char_space:
         c._code.append(f'{char_space} Tc')
     
-    x = x_override if x_override is not None else SAFE_CENTER_X
+    x = x_override if x_override is not None else center_x
     y = y_offset
     
     if align == "center":
@@ -118,7 +109,8 @@ def _draw_text(c, y_offset, size, text, color, font="EBGaramond-Regular", align=
     if char_space:
         c._code.append('0 Tc')
 
-def _draw_paragraph(c, y_offset, text, font, size, color, width, line_height_mult=1.5):
+def _draw_paragraph(c, center_x, y_offset, text, font, size, color, width, line_height_mult=1.5, scale=1.0):
+    size = int(size * scale)
     hex_color = _hex_from_rgb(color)
     style = ParagraphStyle(
         name='BodyStyle',
@@ -130,7 +122,7 @@ def _draw_paragraph(c, y_offset, text, font, size, color, width, line_height_mul
     )
     p = Paragraph(text, style)
     p_w, p_h = p.wrap(width, 1000)
-    p.drawOn(c, SAFE_CENTER_X - (p_w / 2), y_offset - p_h)
+    p.drawOn(c, center_x - (p_w / 2), y_offset - p_h)
     return p_h
 
 def build_certificate_pdf(
@@ -156,65 +148,86 @@ def build_certificate_pdf(
     c.drawImage(str(cfg["template"]), 0, 0, width=PAGE_W, height=PAGE_H, preserveAspectRatio=False)
     c_colors = cfg["colors"]
     
+    scale = 1.0
+    safe_left, safe_top_px = 504, 365
+    safe_right, safe_bottom_px = 2086, 1134
+    qr_left, qr_top_px = 2193, 1002
+    qr_right, qr_bottom_px = 2507, 1316
+
+    if theme_name == "premium":
+        scale = 1.25
+        safe_left = (PAGE_W - (2086 - 504)) / 2
+        safe_right = safe_left + (2086 - 504)
+        qr_left = 2200
+        qr_right = 2500
+
+    center_x = safe_left + (safe_right - safe_left) / 2
+    safe_start_y = PAGE_H - safe_top_px
+    safe_end_y = PAGE_H - safe_bottom_px
+    safe_width = safe_right - safe_left
+    qr_x = qr_left
+    qr_y = PAGE_H - qr_bottom_px
+    qr_size = qr_right - qr_left
+
     # === LAYOUT SPACING (Top to Bottom) ===
     
     # 1. Title
-    y_title = SAFE_START_Y - 45
-    _draw_text(c, y_title, 65, "CERTIFICATE OF STAR NAMING", c_colors["title"], font="Cinzel-Bold", char_space=3)
+    y_title = safe_start_y - 45
+    _draw_text(c, center_x, y_title, 65, "CERTIFICATE OF STAR NAMING", c_colors["title"], font="Cinzel-Bold", char_space=3, scale=scale)
     
     # 2. Presented To
     y_presented = y_title - 60
-    _draw_text(c, y_presented, 22, "PRESENTED TO", c_colors["subtitle"], font="Cinzel-Bold", char_space=1)
+    _draw_text(c, center_x, y_presented, 22, "PRESENTED TO", c_colors["subtitle"], font="Cinzel-Bold", char_space=1, scale=scale)
     
     # 3. Recipient
     y_recipient = y_presented - 50
-    _draw_text(c, y_recipient, 48, recipient_name.upper() if recipient_name else "ANONYMOUS", c_colors["title"], font="CormorantGaramond-SemiBold")
+    _draw_text(c, center_x, y_recipient, 48, recipient_name.upper() if recipient_name else "ANONYMOUS", c_colors["title"], font="CormorantGaramond-SemiBold", scale=scale)
     
     # 4. Body Paragraph
     y_body_top = y_recipient - 35
     body_text = "This star has been symbolically dedicated and permanently recorded<br/>in the STARGIFT Registry under the chosen name"
-    p_h = _draw_paragraph(c, y_body_top, body_text, "CormorantGaramond-Regular", 26, c_colors["body"], SAFE_WIDTH * 0.85, line_height_mult=1.3)
+    p_h = _draw_paragraph(c, center_x, y_body_top, body_text, "CormorantGaramond-Regular", 26, c_colors["body"], safe_width * 0.85, line_height_mult=1.3, scale=scale)
     
     # 5. Star Name
     y_star_name = y_body_top - p_h - 70
-    _draw_text(c, y_star_name, 90, star_name.title(), c_colors["star_name"], font="JimNightshade-Regular", char_space=0)
+    _draw_text(c, center_x, y_star_name, 90, star_name.title(), c_colors["star_name"], font="JimNightshade-Regular", char_space=0, scale=scale)
     
     # 6. Dedication
     y_dedicated_label = y_star_name - 55
-    _draw_text(c, y_dedicated_label, 24, "Dedicated with Love by", c_colors["subtitle"], font="CormorantGaramond-Italic")
+    _draw_text(c, center_x, y_dedicated_label, 24, "Dedicated with Love by", c_colors["subtitle"], font="CormorantGaramond-Italic", scale=scale)
     
     y_sender = y_dedicated_label - 40
-    _draw_text(c, y_sender, 36, giftee_name, c_colors["title"], font="CormorantGaramond-Regular")
+    _draw_text(c, center_x, y_sender, 36, giftee_name, c_colors["title"], font="CormorantGaramond-Regular", scale=scale)
     
     # 7. Astronomical Information (3 columns)
     y_astro_top = y_sender - 65
     col_spacing = 350
     # Left Column
-    _draw_text(c, y_astro_top, 18, "RIGHT ASCENSION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1, x_override=SAFE_CENTER_X - col_spacing)
-    _draw_text(c, y_astro_top - 30, 24, f"{ra:.6f}°", c_colors["body"], font="CormorantGaramond-Regular", x_override=SAFE_CENTER_X - col_spacing)
+    _draw_text(c, center_x, y_astro_top, 18, "RIGHT ASCENSION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1, x_override=center_x - col_spacing, scale=scale)
+    _draw_text(c, center_x, y_astro_top - 30, 24, f"{ra:.6f}°", c_colors["body"], font="CormorantGaramond-Regular", x_override=center_x - col_spacing, scale=scale)
     
     # Center Column
-    _draw_text(c, y_astro_top, 18, "DECLINATION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1)
-    _draw_text(c, y_astro_top - 30, 24, f"{dec:+.6f}°", c_colors["body"], font="CormorantGaramond-Regular")
+    _draw_text(c, center_x, y_astro_top, 18, "DECLINATION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1, scale=scale)
+    _draw_text(c, center_x, y_astro_top - 30, 24, f"{dec:+.6f}°", c_colors["body"], font="CormorantGaramond-Regular", scale=scale)
     
     # Right Column
-    _draw_text(c, y_astro_top, 18, "CONSTELLATION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1, x_override=SAFE_CENTER_X + col_spacing)
-    _draw_text(c, y_astro_top - 30, 24, constellation or "—", c_colors["body"], font="CormorantGaramond-Regular", x_override=SAFE_CENTER_X + col_spacing)
+    _draw_text(c, center_x, y_astro_top, 18, "CONSTELLATION", c_colors["subtitle"], font="Cinzel-Bold", char_space=1, x_override=center_x + col_spacing, scale=scale)
+    _draw_text(c, center_x, y_astro_top - 30, 24, constellation or "—", c_colors["body"], font="CormorantGaramond-Regular", x_override=center_x + col_spacing, scale=scale)
     
     # 8. Quote (message custom)
     y_quote_top = y_astro_top - 75
     # Nếu user không ghi message thì lấy quote mặc định
     quote_text = message if message else '"May this star forever remind you<br/>that even across the darkest skies,<br/>there is always a light that belongs to you."'
-    _draw_paragraph(c, y_quote_top, f'"{quote_text}"' if not message else quote_text, "CormorantGaramond-Italic", 24, c_colors["quote"], SAFE_WIDTH * 0.85, line_height_mult=1.3)
+    _draw_paragraph(c, center_x, y_quote_top, f'"{quote_text}"' if not message else quote_text, "CormorantGaramond-Italic", 24, c_colors["quote"], safe_width * 0.85, line_height_mult=1.3, scale=scale)
     
     # 9. Footer
-    y_footer = SAFE_END_Y + 45
+    y_footer = safe_end_y + 45
     date_str = datetime.now(timezone.utc).strftime("%d %B %Y")
     
     # Right Footer (3 lines)
-    _draw_text(c, y_footer + 50, 18, "Issued on", c_colors["footer"], font="CormorantGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
-    _draw_text(c, y_footer + 25, 22, date_str, c_colors["footer"], font="CormorantGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
-    _draw_text(c, y_footer, 18, f"Certificate ID: {cert_code}", c_colors["footer"], font="CormorantGaramond-Regular", align="right", x_override=SAFE_RIGHT - 80)
+    _draw_text(c, center_x, y_footer + 50, 18, "Issued on", c_colors["footer"], font="CormorantGaramond-Regular", align="right", x_override=safe_right - 80, scale=scale)
+    _draw_text(c, center_x, y_footer + 25, 22, date_str, c_colors["footer"], font="CormorantGaramond-Regular", align="right", x_override=safe_right - 80, scale=scale)
+    _draw_text(c, center_x, y_footer, 18, f"Certificate ID: {cert_code}", c_colors["footer"], font="CormorantGaramond-Regular", align="right", x_override=safe_right - 80, scale=scale)
 
     # QR Code
     try:
@@ -228,7 +241,7 @@ def build_certificate_pdf(
         qr_buf = io.BytesIO()
         qr_img.save(qr_buf, format="PNG")
         qr_buf.seek(0)
-        c.drawImage(ImageReader(qr_buf), QR_X, QR_Y, width=QR_SIZE, height=QR_SIZE, mask="auto")
+        c.drawImage(ImageReader(qr_buf), qr_x, qr_y, width=qr_size, height=qr_size, mask="auto")
     except ImportError:
         print("[PDF] Warning: 'qrcode' module not found, skipping QR drawing.")
 
