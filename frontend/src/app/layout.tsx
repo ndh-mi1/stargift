@@ -40,9 +40,9 @@ export const metadata: Metadata = {
     description: "Claim a real star from the Hipparcos catalog. A timeless luxury gift with a stunning digital certificate.",
     images: [
       {
-        url: "/og-image.png",
+        url: "/images/premium-cert.jpg",
         width: 1200,
-        height: 630,
+        height: 800,
         alt: "STARGIFT — Name a Star in the Universe",
       }
     ],
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "STARGIFT — Name a Star in the Universe",
     description: "Claim a real star from the Hipparcos catalog. A timeless luxury gift.",
-    images: ["/og-image.png"],
+    images: ["/images/premium-cert.jpg"],
   },
 };
 
