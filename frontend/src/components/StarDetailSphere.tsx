@@ -153,7 +153,7 @@ const STAR_FRAG = /* glsl */ `
     heat = smoothstep(0.15, 0.95, heat); // more contrast between hot & cool regions
 
     // Color mixing logic
-    vec3 color = mix(uColorBase, uColorDark, darkPatches * 0.5); // Base mixed with dark nebulous regions
+    vec3 color = mix(uColorBase, uColorDark, darkPatches * 0.15); // Base mixed with dark nebulous regions
     color = mix(color, uColorHot, heat); // Add heat (flow + displacement)
     color += uColorHot * threads * 0.55; // glowing threads — toned down so they read as filaments, not a white haze
 
@@ -320,7 +320,7 @@ function CinematicStar({ colorHex }: { colorHex: string }) {
   // Less extreme lerp toward white — keeps hot regions saturated instead of blowing to near-white
   const hotColor = useMemo(() => baseColor.clone().lerp(new THREE.Color(1.0, 0.95, 0.8), 0.45), [baseColor]);
   // Dark regions lerp toward a deep tinted shade rather than pure black, so shadows still read as "star"
-  const darkColor = useMemo(() => baseColor.clone().lerp(new THREE.Color(0.02, 0.0, 0.05), 0.6).multiplyScalar(0.5), [baseColor]);
+  const darkColor = useMemo(() => baseColor.clone().lerp(new THREE.Color(0.02, 0.0, 0.05), 0.5).multiplyScalar(0.8), [baseColor]);
 
   // Core plasma uniforms
   const coreUniforms = useMemo(() => ({
