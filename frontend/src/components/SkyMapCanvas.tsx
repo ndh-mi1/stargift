@@ -263,57 +263,41 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
           <instancedBufferAttribute attach="attributes-instanceSeed" args={[seeds, 1]} />
         </sphereGeometry>
         
-        <shaderMaterial
-          ref={materialRef}
+        <meshBasicMaterial 
+          toneMapped={false}
           transparent={true}
-          uniforms={{
-            uTime: { value: 0 }
-          }}
-          vertexShader={`
-            attribute vec3 instanceColor;
-            attribute float instanceSeed;
-            varying vec3 vColor;
-            varying float vSeed;
-            varying vec3 vNormal;
-            varying vec3 vViewPosition;
+          onBeforeCompile={(shader) => {
+            shader.uniforms.uTime = { value: 0 };
+            materialRef.current = shader as any;
 
-            void main() {
-              vColor = instanceColor;
+            shader.vertexShader = `
+              attribute float instanceSeed;
+              varying float vSeed;
+              ${shader.vertexShader}
+            `.replace(
+              `#include <begin_vertex>`,
+              `
+              #include <begin_vertex>
               vSeed = instanceSeed;
-              
-              vec4 mvPosition = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
-              vViewPosition = -mvPosition.xyz;
-              
-              mat3 m = mat3(modelMatrix * instanceMatrix);
-              vNormal = normalize(m * normal);
-              
-              gl_Position = projectionMatrix * mvPosition;
-            }
-          `}
-          fragmentShader={`
-            uniform float uTime;
-            varying vec3 vColor;
-            varying float vSeed;
-            varying vec3 vNormal;
-            varying vec3 vViewPosition;
+              `
+            );
 
-            void main() {
-              // Shimmer/Pulse: each star beats slightly out of phase
+            shader.fragmentShader = `
+              uniform float uTime;
+              varying float vSeed;
+              ${shader.fragmentShader}
+            `.replace(
+              `vec4 diffuseColor = vec4( diffuse, opacity );`,
+              `
+              vec4 diffuseColor = vec4( diffuse, opacity );
               float pulse = sin(uTime * 1.5 + vSeed * 6.28) * 0.3 + 0.7;
+              diffuseColor.rgb *= pulse;
               
-              // Fresnel rim light for the corona effect
-              vec3 normal = normalize(vNormal);
-              vec3 viewDir = normalize(vViewPosition);
-              float rim = 1.0 - max(dot(viewDir, normal), 0.0);
-              rim = smoothstep(0.5, 1.0, rim);
-              
-              // Emissive core + Corona
-              vec3 finalColor = vColor * pulse;
-              finalColor += vColor * rim * 1.5;
-
-              gl_FragColor = vec4(finalColor, 1.0);
-            }
-          `}
+              // Corona glow approximation (since meshBasicMaterial has no normal)
+              // We use gl_PointCoord or just rely on Bloom for the glow.
+              `
+            );
+          }}
         />
       </instancedMesh>
 
