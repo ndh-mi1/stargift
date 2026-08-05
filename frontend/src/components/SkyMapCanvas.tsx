@@ -76,33 +76,35 @@ export default function SkyMapCanvas({
           />
         </EffectComposer>
       </Canvas>
-      <div className="absolute bottom-5 left-0 w-full flex justify-center pointer-events-none">
-        <span className="text-[9px] uppercase tracking-[0.25em] text-white/40 bg-black/30 px-4 py-1.5 rounded-full backdrop-blur-sm border border-white/5">
-          Drag to explore · Click to view star
-        </span>
+      <div className="absolute bottom-8 right-8 z-10 pointer-events-none hidden lg:flex justify-end">
+        <div className="bg-space-950/80 backdrop-blur-md border border-white/10 text-gray-400 text-[10px] uppercase tracking-widest px-6 py-3 rounded-full flex gap-6 shadow-[0_0_20px_rgba(0,0,0,0.5)]">
+          <span><strong className="text-white">Left Click</strong> Rotate</span>
+          <span><strong className="text-white">Right Click</strong> Pan</span>
+          <span><strong className="text-white">Scroll</strong> Zoom</span>
+        </div>
       </div>
     </div>
   );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// Camera Controls with Boundary
+// Camera Controls with Target Boundary
 // ═══════════════════════════════════════════════════════════════════════════════
 function BoundedCameraControls() {
   const controlsRef = useRef<any>(null);
+  const targetVec = useMemo(() => new THREE.Vector3(), []);
 
-  useEffect(() => {
+  useFrame(() => {
     if (controlsRef.current) {
-      // Restrict camera position so it cannot leave the galaxy core
-      // The background stars have a radius of 200, so we keep camera within +/- 100
-      const box = new THREE.Box3(
-        new THREE.Vector3(-100, -100, -100),
-        new THREE.Vector3(100, 100, 100)
-      );
-      controlsRef.current.setBoundary(box);
-      controlsRef.current.boundaryEnclosesCamera = true;
+      // Clamp the camera target to stay within 50 units of the galaxy core.
+      // This allows wide zooming (up to maxDistance 250) but prevents panning away into the void.
+      controlsRef.current.getTarget(targetVec);
+      if (targetVec.length() > 50) {
+        targetVec.clampLength(0, 50);
+        controlsRef.current.setTarget(targetVec.x, targetVec.y, targetVec.z, false);
+      }
     }
-  }, []);
+  });
 
   return (
     <CameraControls 
