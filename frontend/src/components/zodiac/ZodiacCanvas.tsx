@@ -13,6 +13,7 @@ import { STAR_COLORS } from "@/lib/star-utils";
 
 interface ZodiacCanvasProps {
   constellationId: string;
+  active?: boolean;
 }
 
 // --------------------------------------------------------
@@ -326,7 +327,7 @@ import Galaxy from "@/components/Galaxy";
 // --------------------------------------------------------
 // Main Canvas Component
 // --------------------------------------------------------
-export default function ZodiacCanvas({ constellationId, highlightStarId, highlightCustomName, highlightStarColor, ownedStars, unboxingMode = false, hideBackground = false }: ZodiacCanvasProps) {
+export default function ZodiacCanvas({ constellationId, highlightStarId, highlightCustomName, highlightStarColor, ownedStars, unboxingMode = false, hideBackground = false, active = true }: ZodiacCanvasProps) {
   const router = useRouter();
 
   return (
@@ -346,6 +347,7 @@ export default function ZodiacCanvas({ constellationId, highlightStarId, highlig
       )}
 
       <Canvas 
+        frameloop={active ? "always" : "demand"}
         camera={{ position: [0, 0, unboxingMode ? 20 : 16], fov: 40 }} 
         className="relative z-10" 
         gl={{ antialias: false, powerPreference: "high-performance", alpha: true }}

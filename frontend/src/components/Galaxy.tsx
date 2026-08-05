@@ -189,6 +189,7 @@ export default function Galaxy({
   rotationSpeed = 0.1,
   autoCenterRepulsion = 0,
   transparent = true,
+  active = true,
   ...rest
 }: any) {
   const ctnDom = useRef<HTMLDivElement>(null);
@@ -196,6 +197,11 @@ export default function Galaxy({
   const smoothMousePos = useRef({ x: 0.5, y: 0.5 });
   const targetMouseActive = useRef(0.0);
   const smoothMouseActive = useRef(0.0);
+  const isActiveRef = useRef(active);
+
+  useEffect(() => {
+    isActiveRef.current = active;
+  }, [active]);
 
   useEffect(() => {
     if (!ctnDom.current) return;
@@ -280,7 +286,9 @@ export default function Galaxy({
       program.uniforms.uMouse.value[1] = smoothMousePos.current.y;
       program.uniforms.uMouseActiveFactor.value = smoothMouseActive.current;
 
-      renderer.render({ scene: mesh });
+      if (isActiveRef.current) {
+        renderer.render({ scene: mesh });
+      }
     }
     animateId = requestAnimationFrame(update);
     ctn.appendChild(gl.canvas);

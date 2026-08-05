@@ -1,15 +1,25 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import useSWR from "swr";
 import { api } from "@/lib/api";
 import { CertificateData } from "@/types";
 import { STAR_COLORS } from "@/lib/star-utils";
-import { Loader2, ArrowRight, Sparkles } from "lucide-react";
+import { Loader2, ArrowRight, Play, RotateCcw, FastForward } from "lucide-react";
 import Link from "next/link";
 import StarDetailSphere from "@/components/StarDetailSphere";
 import Galaxy from "@/components/Galaxy";
 import ZodiacCanvas from "@/components/zodiac/ZodiacCanvas";
+
+// Timeline constants in milliseconds
+const PHASES = {
+  warp: 0,
+  constellation: 2500, // Shorter than before
+  star_reveal: 5500,
+  text_reveal: 8000,
+};
+
+type UnboxingState = "loading" | "consent" | "warp" | "constellation" | "star_reveal" | "text_reveal";
 
 export default function UnboxingPage({ params }: { params: { code: string } }) {
   const { data: cert, error, isLoading } = useSWR<CertificateData>(
@@ -17,30 +27,70 @@ export default function UnboxingPage({ params }: { params: { code: string } }) {
     () => api.certificates.getDetail(params.code)
   );
 
-  const [state, setState] = useState<"loading" | "init" | "warp" | "constellation" | "star_reveal" | "text_reveal">("loading");
+  const [state, setState] = useState<UnboxingState>("loading");
+  const timersRef = useRef<NodeJS.Timeout[]>([]);
+  const isSkippedRef = useRef(false);
+
+  // Clean up timers
+  const clearAllTimers = useCallback(() => {
+    timersRef.current.forEach(clearTimeout);
+    timersRef.current = [];
+  }, []);
 
   useEffect(() => {
-    if (isLoading || !cert) return;
-    
-    // Bắt đầu sequence điện ảnh sau khi dữ liệu đã tải xong
-    setState("init");
-    
-    const t1 = setTimeout(() => setState("warp"), 100);
-    const t2 = setTimeout(() => setState("constellation"), 3500); // Sau 3.5s warp
-    const t3 = setTimeout(() => setState("star_reveal"), 6000);   // Hiện ngôi sao
-    const t4 = setTimeout(() => setState("text_reveal"), 8500);   // Hiện text
+    return clearAllTimers;
+  }, [clearAllTimers]);
 
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      clearTimeout(t4);
-    };
+  useEffect(() => {
+    if (!isLoading && cert) {
+      setState("consent"); // Require interaction for audio policy
+    }
   }, [isLoading, cert]);
+
+  const startSequence = () => {
+    setState("warp");
+    isSkippedRef.current = false;
+    
+    // SFX: Play Warp
+    // playWarpSound(); // Optional SFX integration point
+
+    const t1 = setTimeout(() => {
+      if (!isSkippedRef.current) {
+        setState("constellation");
+        // playChimeSound();
+      }
+    }, PHASES.constellation);
+
+    const t2 = setTimeout(() => {
+      if (!isSkippedRef.current) {
+        setState("star_reveal");
+        // playIgniteSound();
+      }
+    }, PHASES.star_reveal);
+
+    const t3 = setTimeout(() => {
+      if (!isSkippedRef.current) {
+        setState("text_reveal");
+      }
+    }, PHASES.text_reveal);
+
+    timersRef.current = [t1, t2, t3];
+  };
+
+  const skipSequence = () => {
+    isSkippedRef.current = true;
+    clearAllTimers();
+    setState("text_reveal");
+  };
+
+  const replaySequence = () => {
+    clearAllTimers();
+    startSequence();
+  };
 
   if (isLoading || state === "loading") {
     return (
-      <div className="min-h-screen bg-black flex justify-center items-center">
+      <div className="min-h-screen bg-[#020205] flex justify-center items-center">
         <Loader2 className="w-12 h-12 text-gold-500 animate-spin" />
       </div>
     );
@@ -48,92 +98,164 @@ export default function UnboxingPage({ params }: { params: { code: string } }) {
 
   if (error || !cert) {
     return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center text-center px-4">
+      <div className="min-h-screen bg-[#020205] flex flex-col items-center justify-center text-center px-4">
         <p className="text-red-400 mb-6">Gift not found or invalid code.</p>
-        <Link href="/" className="px-6 py-2 bg-white/10 rounded">Return Home</Link>
+        <Link href="/" className="px-6 py-2 border border-white/20 text-white rounded hover:bg-white/5 transition-colors tracking-widest uppercase text-sm">
+          Return Home
+        </Link>
       </div>
     );
   }
 
   const colorConfig = STAR_COLORS[cert.star_color];
 
+  // Helper flags for rendering optimization
+  const showGalaxy = state !== "consent";
+  const galaxyActive = state === "warp" || state === "constellation";
+  const showConstellation = state === "constellation" || state === "star_reveal" || state === "text_reveal";
+  const constellationActive = state === "constellation"; // Stop R3F loop when not moving much
+  const showStar = state === "star_reveal" || state === "text_reveal";
+  const starActive = showStar;
+
   return (
-    <div className="w-screen h-screen bg-black overflow-hidden relative font-sans">
+    <div className="w-screen h-screen bg-[#020205] overflow-hidden relative font-sans text-white">
       
-      {/* PHASE 1: Cinematic Galaxy Background (luôn hiển thị) */}
-      <div 
-        className={`absolute inset-0 z-0 transition-transform duration-[15000ms] ease-out origin-center
-          ${state === "init" ? "scale-100" : "scale-110"}
-        `}
-      >
-        <Galaxy speed={1.2} starSpeed={1.5} density={1.5} disableAnimation={false} transparent={false} hueShift={200} />
-      </div>
-
-      {/* PHASE 2: Constellation (Lưới chòm sao hiện ra) */}
-      <div 
-        className={`absolute inset-0 pointer-events-none transition-opacity duration-[3000ms] ease-out z-10
-          ${state === "init" || state === "warp" ? "opacity-0" : ""}
-          ${state === "constellation" ? "opacity-100" : ""}
-          ${state === "star_reveal" || state === "text_reveal" ? "opacity-30" : ""}
-        `}
-      >
-        {(state !== "init" && state !== "warp") && (
-          <ZodiacCanvas 
-            constellationId={cert.constellation || "Orion"} 
-            highlightStarId={cert.star_id} 
-            highlightCustomName={cert.star_name}
-            highlightStarColor={cert.star_color}
-            unboxingMode={true} 
-            hideBackground={true}
-          />
-        )}
-      </div>
-
-      {/* PHASE 3: Star Arrival (Quả cầu Plasma 3D) */}
-      <div 
-        className={`absolute inset-0 transition-opacity duration-[3000ms] ease-out z-20
-          ${state === "init" || state === "warp" || state === "constellation" ? "opacity-0 pointer-events-none" : "opacity-100"}
-        `}
-      >
-        {(state === "star_reveal" || state === "text_reveal") && (
-          <StarDetailSphere colorHex={colorConfig.hex} warpIn={true} />
-        )}
-      </div>
-
-      {/* PHASE 4: Text Reveal (Tên xuất hiện hùng tráng) */}
-      <div 
-        className={`absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none z-30 transition-all duration-[2000ms] ease-out
-          ${state === "text_reveal" ? "opacity-100 translate-y-0" : "opacity-0 translate-y-20"}
-        `}
-      >
-        {/* Gradient nền để làm nổi chữ */}
-        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black via-black/60 to-transparent"></div>
-        
-        <div className="relative z-10 mt-auto mb-16 md:mb-24 flex flex-col items-center px-4">
-          <Sparkles className="w-6 h-6 text-gold-500 mb-4 animate-pulse" />
-          
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-heading text-transparent bg-clip-text bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300 mb-4 drop-shadow-[0_0_20px_rgba(201,168,76,0.6)] tracking-wider">
-            {cert.star_name}
-          </h1>
-          
-          <p className="text-lg md:text-2xl text-gray-300 font-light tracking-widest uppercase mb-10 max-w-2xl mx-auto drop-shadow-md">
-            has officially joined the STARGIFT Registry
-          </p>
-
-          <Link 
-            href={`/certificate/${cert.cert_code}`}
-            className="pointer-events-auto group px-8 py-4 bg-gold-500 text-black font-bold tracking-widest uppercase rounded-full flex items-center gap-3 shadow-[0_0_20px_rgba(201,168,76,0.5)] hover:shadow-[0_0_40px_rgba(201,168,76,0.8)] hover:bg-gold-400 hover:scale-105 transition-all duration-300"
+      {/* ── CONSENT SCREEN ── */}
+      {state === "consent" && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm">
+          <button 
+            onClick={startSequence}
+            className="group flex flex-col items-center gap-6 p-12 transition-all hover:scale-105"
+            aria-label="Begin unboxing"
           >
-            View Official Certificate 
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
-          </Link>
+            <div className="w-20 h-20 rounded-full border-2 border-gold-500/30 flex items-center justify-center bg-gold-500/10 group-hover:bg-gold-500/20 group-hover:border-gold-500/60 shadow-[0_0_30px_rgba(201,168,76,0.2)] group-hover:shadow-[0_0_50px_rgba(201,168,76,0.4)] transition-all">
+              <Play className="w-8 h-8 text-gold-400 ml-1" fill="currentColor" />
+            </div>
+            <p className="font-heading text-gold-300 tracking-[0.3em] uppercase text-sm drop-shadow-md">
+              Reveal Your Destiny
+            </p>
+          </button>
+        </div>
+      )}
+
+      {/* ── SKIP INTRO / REPLAY CONTROLS ── */}
+      {(state === "warp" || state === "constellation" || state === "star_reveal") && (
+        <button 
+          onClick={skipSequence}
+          className="absolute top-8 right-8 z-50 flex items-center gap-2 text-white/50 hover:text-white transition-colors uppercase tracking-[0.2em] text-xs font-semibold backdrop-blur-md px-4 py-2 rounded-full border border-white/10 hover:border-white/30"
+          aria-label="Skip introduction"
+        >
+          Skip Intro <FastForward className="w-3 h-3" />
+        </button>
+      )}
+
+      {state === "text_reveal" && (
+        <button 
+          onClick={replaySequence}
+          className="absolute top-8 right-8 z-50 flex items-center gap-2 text-white/50 hover:text-white transition-colors uppercase tracking-[0.2em] text-xs font-semibold backdrop-blur-md px-4 py-2 rounded-full border border-white/10 hover:border-white/30"
+          aria-label="Replay sequence"
+        >
+          Replay <RotateCcw className="w-3 h-3" />
+        </button>
+      )}
+
+      {/* ── PHASE 1: GALAXY (Render immediately but control activity) ── */}
+      <div 
+        className={`absolute inset-0 z-0 transition-transform duration-[8000ms] ease-out origin-center
+          ${state === "consent" ? "scale-100 opacity-30" : "scale-110 opacity-100"}
+          ${!galaxyActive ? "opacity-20" : ""}
+        `}
+      >
+        <Galaxy speed={1.2} starSpeed={1.5} density={1.5} disableAnimation={false} transparent={false} hueShift={200} active={galaxyActive} />
+      </div>
+
+      {/* ── PHASE 2: CONSTELLATION ── */}
+      <div 
+        className={`absolute inset-0 pointer-events-none transition-opacity duration-[2000ms] ease-out z-10
+          ${showConstellation ? (state === "constellation" ? "opacity-100" : "opacity-30") : "opacity-0"}
+        `}
+      >
+        <ZodiacCanvas 
+          constellationId={cert.constellation || "Orion"} 
+          highlightStarId={cert.star_id} 
+          highlightCustomName={cert.star_name}
+          highlightStarColor={cert.star_color}
+          unboxingMode={true} 
+          hideBackground={true}
+          active={constellationActive}
+        />
+      </div>
+
+      {/* ── PHASE 3: PLASMA STAR ── */}
+      <div 
+        className={`absolute inset-0 transition-opacity duration-[2000ms] ease-out z-20 pointer-events-none
+          ${showStar ? "opacity-100 pointer-events-auto" : "opacity-0"}
+        `}
+      >
+        <StarDetailSphere colorHex={colorConfig.hex} warpIn={true} active={starActive} />
+      </div>
+
+      {/* ── PHASE 4: ELEGANT TEXT REVEAL (LOWER-THIRD) ── */}
+      <div 
+        className={`absolute inset-0 pointer-events-none z-30 transition-all duration-[1500ms] ease-out flex items-end pb-12 md:pb-16
+          ${state === "text_reveal" ? "opacity-100" : "opacity-0"}
+        `}
+      >
+        {/* Cinematic atmospheric gradient block at the bottom */}
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#020205] via-[#020205]/80 to-transparent pointer-events-none"></div>
+        
+        <div className="relative w-full max-w-7xl mx-auto px-6 md:px-12 flex flex-col md:flex-row md:items-end justify-between gap-8 z-10 pointer-events-auto">
+          
+          {/* Left Block: Star Info */}
+          <div className="flex-1 transform transition-all duration-[1500ms] delay-300 ease-out translate-y-0"
+               style={{ transform: state === "text_reveal" ? "translateY(0)" : "translateY(20px)" }}
+          >
+            <div className="flex items-center gap-3 mb-2 opacity-80">
+              <div className="w-8 h-[1px] bg-gold-500"></div>
+              <p className="font-mono text-gold-400 text-[10px] tracking-[0.3em] uppercase">
+                Official Registry
+              </p>
+            </div>
+            
+            <h1 className="font-heading text-4xl md:text-5xl lg:text-7xl font-light text-white mb-3 drop-shadow-[0_2px_20px_rgba(255,255,255,0.2)]">
+              {cert.star_name}
+            </h1>
+            
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 font-mono text-xs text-white/50 uppercase tracking-widest">
+              <span>HIP {cert.star_id}</span>
+              <span className="hidden sm:inline text-white/20">•</span>
+              <span>{cert.constellation}</span>
+              <span className="hidden sm:inline text-white/20">•</span>
+              <span>Dedicated to {cert.recipient_name}</span>
+            </div>
+          </div>
+
+          {/* Right Block: CTA */}
+          <div className="flex-shrink-0 transform transition-all duration-[1500ms] delay-700 ease-out translate-y-0"
+               style={{ transform: state === "text_reveal" ? "translateY(0)" : "translateY(20px)" }}
+          >
+            <Link 
+              href={`/certificate/${cert.cert_code}`}
+              className="group relative px-8 py-4 bg-transparent text-white font-mono tracking-widest uppercase text-xs flex items-center gap-3 border border-white/20 hover:border-gold-500 transition-all duration-500 overflow-hidden"
+            >
+              <div className="absolute inset-0 bg-gold-500/10 -translate-x-full group-hover:translate-x-0 transition-transform duration-500 ease-out"></div>
+              <span className="relative z-10 text-white group-hover:text-gold-400 transition-colors">Access Record</span>
+              <ArrowRight className="w-4 h-4 relative z-10 text-white/50 group-hover:text-gold-400 group-hover:translate-x-1 transition-all" />
+            </Link>
+          </div>
+          
         </div>
       </div>
 
-      {/* Flash overlay trắng mờ giữa các cảnh chuyển */}
+      {/* ── TRANSITION FLASHES ── */}
       <div 
-        className={`absolute inset-0 bg-white pointer-events-none z-50 transition-opacity duration-[1500ms] ease-out mix-blend-screen
+        className={`absolute inset-0 bg-gold-400 pointer-events-none z-50 transition-opacity duration-1000 ease-out mix-blend-screen
           ${state === "constellation" ? "opacity-10" : "opacity-0"}
+        `} 
+      />
+      <div 
+        className={`absolute inset-0 bg-white pointer-events-none z-50 transition-opacity duration-1000 ease-out mix-blend-overlay
+          ${state === "star_reveal" ? "opacity-20" : "opacity-0"}
         `} 
       />
 

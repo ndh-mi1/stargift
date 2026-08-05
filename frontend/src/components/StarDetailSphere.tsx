@@ -13,6 +13,7 @@ const BloomPass = Bloom as any;
 interface StarDetailSphereProps {
   colorHex: string;
   warpIn?: boolean;
+  active?: boolean;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -406,7 +407,8 @@ function CameraWarp({ active }: { active: boolean }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // Public component
 // ═══════════════════════════════════════════════════════════════════════════════
-export default function StarDetailSphere({ colorHex, warpIn = false }: StarDetailSphereProps) {
+// ═══════════════════════════════════════════════════════════════════════════════
+export default function StarDetailSphere({ colorHex, warpIn = false, active = true }: StarDetailSphereProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -440,6 +442,7 @@ export default function StarDetailSphere({ colorHex, warpIn = false }: StarDetai
       />
 
       <Canvas
+        frameloop={active ? "always" : "demand"}
         camera={{ position: [0, 0, warpIn ? 150 : 8], fov: 40 }}
         gl={{ antialias: false, powerPreference: "high-performance" }}
         dpr={[1, 1.5]}
