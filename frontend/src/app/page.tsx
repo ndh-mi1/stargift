@@ -144,7 +144,7 @@ export default function Home() {
               <BorderGlow borderRadius={24} glowColor="201 168 76" glowIntensity={0.8} className="p-1">
                 <div className="relative rounded-[20px] overflow-hidden bg-space-900 shadow-2xl">
                   <Image 
-                    src="/images/framed-cert.jpg" 
+                    src="/images/premium-cert.jpg" 
                     alt="Luxurious Star Naming Certificate" 
                     width={800} 
                     height={800} 
