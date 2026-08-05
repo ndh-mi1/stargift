@@ -157,8 +157,8 @@ function CheckoutForm() {
 
           <div className="glass-panel p-6">
             <label className="block text-sm font-medium text-gray-300 mb-4">Certificate Theme *</label>
-            <div className="grid grid-cols-3 gap-4">
-              {(["gold", "purple", "blue"] as ThemeName[]).map(t => (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {(["premium", "gold", "purple", "blue"] as ThemeName[]).map(t => (
                 <button
                   key={t} type="button"
                   onClick={() => setTheme(t)}
@@ -169,6 +169,7 @@ function CheckoutForm() {
                   }`}
                 >
                   <div className={`w-8 h-8 mx-auto rounded-full mb-2 ${
+                    t === 'premium' ? 'bg-gradient-to-br from-[#1c1712] to-[#2c2014] border border-gold-500' :
                     t === 'gold' ? 'bg-gradient-to-br from-yellow-300 to-yellow-600' :
                     t === 'purple' ? 'bg-gradient-to-br from-purple-400 to-purple-800' :
                     'bg-gradient-to-br from-cyan-300 to-blue-600'

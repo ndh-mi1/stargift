@@ -1,6 +1,6 @@
 export type StarColor = "blue" | "white" | "yellow" | "orange" | "red";
 export type Brightness = "very_bright" | "bright" | "medium" | "dim";
-export type ThemeName = "gold" | "purple" | "blue";
+export type ThemeName = "premium" | "gold" | "purple" | "blue";
 export type StarStatus = "AVAILABLE" | "RESERVED" | "SOLD";
 
 export interface StarItem {

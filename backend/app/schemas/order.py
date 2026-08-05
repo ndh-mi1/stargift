@@ -10,7 +10,7 @@ class CheckoutRequest(BaseModel):
     recipient_name: str = Field(min_length=1, max_length=100)
     sender_name: str = Field(min_length=1, max_length=100)
     message: str | None = Field(default=None, max_length=500)
-    theme_name: Literal["gold", "purple", "blue"] = "gold"
+    theme_name: Literal["premium", "gold", "purple", "blue"] = "gold"
     # user_id lấy từ JWT (Supabase Auth) qua dependency, KHÔNG nhận từ body
 
 
