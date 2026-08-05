@@ -69,6 +69,8 @@ def create_checkout(
         currency="USD",
         status=OrderStatus.PENDING,
         theme_name=payload.theme_name,
+        ai_context=payload.ai_context,
+        ai_message_version=payload.ai_message_version,
     )
     db.add(order)
     db.flush()  # lấy order.id trước khi commit, dùng cho Stripe metadata

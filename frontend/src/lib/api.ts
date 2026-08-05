@@ -81,5 +81,16 @@ export const api = {
   },
   certificates: {
     getDetail: (code: string) => fetcher<CertificateData>(`/certificates/${code}`),
+  },
+  ai: {
+    writeMessage: async (payload: { occasion: string, sender: string, recipient: string, tone: string, user_draft?: string }) => {
+      const headers = new Headers();
+      headers.set("Content-Type", "application/json");
+      return fetcher<{ versions: string[] }>("/ai/write-message", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      });
+    }
   }
 };

@@ -37,6 +37,8 @@ export interface CheckoutPayload {
   sender_name: string;
   message?: string;
   theme_name: ThemeName;
+  ai_context?: Record<string, any>;
+  ai_message_version?: number;
 }
 
 export interface CheckoutResponse {

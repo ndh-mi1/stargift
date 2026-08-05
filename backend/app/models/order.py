@@ -1,7 +1,7 @@
 import uuid
 
-from sqlalchemy import Column, BigInteger, String, Text, DECIMAL, TIMESTAMP, ForeignKey, Enum as SAEnum, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Column, BigInteger, String, Text, DECIMAL, TIMESTAMP, ForeignKey, Enum as SAEnum, func, Integer
+from sqlalchemy.dialects.postgresql import UUID, JSONB
 
 from app.core.database import Base
 from app.models.enums import OrderStatus
@@ -22,5 +22,7 @@ class Order(Base):
     status = Column(SAEnum(OrderStatus, name="order_status"), nullable=False, default=OrderStatus.PENDING)
     theme_name = Column(String(50), nullable=False, default="gold")
     certificate_code = Column(String(100), unique=True, nullable=True)
+    ai_context = Column(JSONB, nullable=True)
+    ai_message_version = Column(Integer, default=0)
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now())
     updated_at = Column(TIMESTAMP(timezone=True), server_default=func.now())

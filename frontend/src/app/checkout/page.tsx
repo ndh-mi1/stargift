@@ -9,6 +9,7 @@ import { Loader2, ArrowLeft, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import Galaxy from "@/components/Galaxy";
+import { AICelestialLetter } from "@/components/checkout/AICelestialLetter";
 
 function CheckoutForm() {
   const searchParams = useSearchParams();
@@ -22,6 +23,9 @@ function CheckoutForm() {
   const [theme, setTheme] = useState<ThemeName>("gold");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  
+  const [aiContext, setAiContext] = useState<{ occasion: string, tone: string } | undefined>(undefined);
+  const [aiMessageVersion, setAiMessageVersion] = useState<number>(0);
 
   const { data: star, isLoading, error } = useSWR<StarDetail>(
     starId ? ["starDetail", starId] : null,
@@ -81,7 +85,9 @@ function CheckoutForm() {
         recipient_name: recipientName,
         sender_name: senderName,
         message: message || undefined,
-        theme_name: theme
+        theme_name: theme,
+        ai_context: aiContext,
+        ai_message_version: aiMessageVersion
       });
       
       // Redirect to Stripe Checkout
@@ -148,6 +154,16 @@ function CheckoutForm() {
                 value={message} onChange={e => setMessage(e.target.value)}
                 placeholder="Write a heartfelt message..."
                 className="w-full bg-space-950 border border-white/10 rounded-md px-4 py-3 text-white focus:outline-none focus:border-gold-500 transition-colors resize-none"
+              />
+              <AICelestialLetter
+                sender={senderName}
+                recipient={recipientName}
+                messageDraft={message}
+                onApplyMessage={(newMsg) => setMessage(newMsg)}
+                onContextChange={(ctx) => {
+                  setAiContext({ occasion: ctx.occasion, tone: ctx.tone });
+                  setAiMessageVersion(ctx.version);
+                }}
               />
             </div>
           </div>
