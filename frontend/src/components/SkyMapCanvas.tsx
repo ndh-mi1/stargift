@@ -147,6 +147,7 @@ function GalaxyMesh({ stars, router, filterMode, searchQuery }: GalaxyMeshProps)
       col[i*3] = c.r;
       col[i*3+1] = c.g;
       col[i*3+2] = c.b;
+    });
       
     return { positions: pos, colors: col, scales: scl };
   }, [stars]);
