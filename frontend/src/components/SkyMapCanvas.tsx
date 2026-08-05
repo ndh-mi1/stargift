@@ -65,23 +65,7 @@ export default function SkyMapCanvas({
           <GalaxyMesh stars={stars} router={router} filterMode={filterMode} searchQuery={searchQuery} />
         </RotatingUniverse>
 
-        <CameraControls 
-          makeDefault 
-          minDistance={10} 
-          maxDistance={250}
-          dollyToCursor={false}
-          mouseButtons={{
-            left: 1, // rotate
-            middle: 8, // dolly
-            right: 0, // disable pan
-            wheel: 8 // dolly
-          }}
-          touches={{
-            one: 32, // touch rotate
-            two: 512, // touch dolly
-            three: 0 // disable pan
-          }}
-        />
+        <BoundedCameraControls />
 
         <EffectComposer>
           <Bloom 
@@ -98,6 +82,36 @@ export default function SkyMapCanvas({
         </span>
       </div>
     </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Camera Controls with Boundary
+// ═══════════════════════════════════════════════════════════════════════════════
+function BoundedCameraControls() {
+  const controlsRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (controlsRef.current) {
+      // Restrict camera position so it cannot leave the galaxy core
+      // The background stars have a radius of 200, so we keep camera within +/- 100
+      const box = new THREE.Box3(
+        new THREE.Vector3(-100, -100, -100),
+        new THREE.Vector3(100, 100, 100)
+      );
+      controlsRef.current.setBoundary(box);
+      controlsRef.current.boundaryEnclosesCamera = true;
+    }
+  }, []);
+
+  return (
+    <CameraControls 
+      ref={controlsRef}
+      makeDefault 
+      minDistance={10} 
+      maxDistance={250}
+      dollyToCursor={true}
+    />
   );
 }
 
