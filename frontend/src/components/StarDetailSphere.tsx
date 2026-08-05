@@ -168,14 +168,17 @@ const STAR_FRAG = /* glsl */ `
     float NdotV = clamp(dot(vNormal, viewDir), 0.0, 1.0);
     float limb = pow(NdotV, 0.85);
 
-    // Fade edges more aggressively — deeper shadow at the rim reads as sphere, not disc
-    color *= mix(0.22, 1.15, limb);
+    // Keep the edge bright so it merges with the volumetric corona
+    color *= mix(0.9, 1.15, limb);
+    
+    // Add a hot Fresnel rim glow to completely eliminate any dark outline
+    float fresnel = pow(1.0 - NdotV, 3.0);
+    color += uColorHot * fresnel * 1.2;
 
-    // Fake directional "sun" term — breaks the perfect radial symmetry of pure limb-darkening
-    // so the sphere reads as lit from one side, not just glowing uniformly from the center out.
+    // Fake directional "sun" term — breaks the perfect radial symmetry
     vec3 fakeLightDir = normalize(vec3(0.6, 0.5, 0.4));
     float NdotL = dot(vNormal, fakeLightDir) * 0.5 + 0.5; // remapped to 0..1, never fully dark
-    color *= mix(0.6, 1.1, NdotL);
+    color *= mix(0.85, 1.1, NdotL);
 
     // Extra glow at the very center for the Bloom pass to catch (reduced so it doesn't blow out)
     color += uColorHot * pow(NdotV, 4.0) * 0.35;
