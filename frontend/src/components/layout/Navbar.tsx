@@ -27,21 +27,21 @@ export default function Navbar() {
           <div className="hidden sm:flex sm:items-center sm:space-x-8">
             <Link 
               href="/explore" 
-              className="text-sm font-medium text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-1.5"
+              className="text-sm font-heading tracking-widest uppercase text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-1.5"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]"></span>
               Explore Galaxy
             </Link>
             <Link 
               href="/skymap" 
-              className="text-sm font-medium text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1.5"
+              className="text-sm font-heading tracking-widest uppercase text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1.5"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]"></span>
               3D Sky Map
             </Link>
             <Link 
               href="/zodiac" 
-              className="text-sm font-medium text-purple-400 hover:text-purple-300 transition-colors flex items-center gap-1.5"
+              className="text-sm font-heading tracking-widest uppercase text-purple-400 hover:text-purple-300 transition-colors flex items-center gap-1.5"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.8)]"></span>
               Zodiacs
@@ -49,7 +49,7 @@ export default function Navbar() {
             {user && (
               <Link 
                 href="/dashboard" 
-                className="text-sm font-medium text-gold-400 hover:text-gold-300 transition-colors flex items-center gap-1.5"
+                className="text-sm font-heading tracking-widest uppercase text-gold-400 hover:text-gold-300 transition-colors flex items-center gap-1.5"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-gold-400 shadow-[0_0_8px_rgba(201,168,76,0.8)]"></span>
                 My Stars
