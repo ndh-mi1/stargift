@@ -86,7 +86,7 @@ export default function ZodiacPage() {
       </div>
 
       {/* Title Overlay on the right */}
-      <div className="absolute bottom-10 right-10 z-10 pointer-events-none text-right hidden md:block">
+      <div className="absolute bottom-28 right-10 z-10 pointer-events-none text-right hidden md:block">
         <h2 className="font-heading text-6xl text-white opacity-20 uppercase tracking-widest">
           {ZODIACS.find(z => z.id === activeZodiac)?.name}
         </h2>
