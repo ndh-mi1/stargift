@@ -10,6 +10,7 @@ import Link from "next/link";
 import StarDetailSphere from "@/components/StarDetailSphere";
 import Galaxy from "@/components/Galaxy";
 import ZodiacCanvas from "@/components/zodiac/ZodiacCanvas";
+import { useSFX } from "@/hooks/useSFX";
 
 // Timeline constants in milliseconds
 const PHASES = {
@@ -30,6 +31,7 @@ export default function UnboxingPage({ params }: { params: { code: string } }) {
   const [state, setState] = useState<UnboxingState>("loading");
   const timersRef = useRef<NodeJS.Timeout[]>([]);
   const isSkippedRef = useRef(false);
+  const { playWarp, playChime, playIgnite } = useSFX();
 
   // Clean up timers
   const clearAllTimers = useCallback(() => {
@@ -52,19 +54,19 @@ export default function UnboxingPage({ params }: { params: { code: string } }) {
     isSkippedRef.current = false;
     
     // SFX: Play Warp
-    // playWarpSound(); // Optional SFX integration point
+    playWarp(); // Optional SFX integration point
 
     const t1 = setTimeout(() => {
       if (!isSkippedRef.current) {
         setState("constellation");
-        // playChimeSound();
+        playChime();
       }
     }, PHASES.constellation);
 
     const t2 = setTimeout(() => {
       if (!isSkippedRef.current) {
         setState("star_reveal");
-        // playIgniteSound();
+        playIgnite();
       }
     }, PHASES.star_reveal);
 
