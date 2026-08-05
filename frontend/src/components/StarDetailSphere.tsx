@@ -402,6 +402,7 @@ function CinematicStar({ colorHex }: { colorHex: string }) {
           vertexShader={STAR_VERT}
           fragmentShader={STAR_FRAG}
           uniforms={coreUniforms}
+          side={THREE.DoubleSide}
         />
       </mesh>
 
