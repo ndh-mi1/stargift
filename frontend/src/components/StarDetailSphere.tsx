@@ -3,12 +3,13 @@
 import { useRef, useMemo, useState, useEffect } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, Stars } from "@react-three/drei";
-import { EffectComposer, Bloom } from "@react-three/postprocessing";
+import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { Maximize2, Minimize2 } from "lucide-react";
 
 const EffectComposerPass = EffectComposer as any;
 const BloomPass = Bloom as any;
+const VignettePass = Vignette as any;
 
 interface StarDetailSphereProps {
   colorHex: string;
@@ -147,24 +148,31 @@ const STAR_FRAG = /* glsl */ `
     float darkPatches = snoise(sp * 1.5 + vec3(uTime * 0.05));
     darkPatches = smoothstep(0.0, 1.0, darkPatches);
 
-    // Combine into heat mapping
+    // Combine into heat mapping — sharpened so mid-tones don't wash into one flat glow
     float heat = clamp(flow * 0.7 + threads * 0.4 + vDisp * 0.4, 0.0, 1.0);
+    heat = smoothstep(0.15, 0.95, heat); // more contrast between hot & cool regions
 
     // Color mixing logic
-    vec3 color = mix(uColorBase, uColorDark, darkPatches * 0.6); // Base mixed with dark nebulous regions
+    vec3 color = mix(uColorBase, uColorDark, darkPatches * 0.5); // Base mixed with dark nebulous regions
     color = mix(color, uColorHot, heat); // Add heat (flow + displacement)
-    color += uColorHot * threads * 0.9; // Add intense glowing threads directly
+    color += uColorHot * threads * 0.55; // glowing threads — toned down so they read as filaments, not a white haze
 
     // Limb darkening (edges darker, center brighter) to give it a 3D volume feel
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
     float NdotV = clamp(dot(vNormal, viewDir), 0.0, 1.0);
-    float limb = pow(NdotV, 0.8);
-    
-    // Fade edges slightly for depth
-    color *= mix(0.4, 1.3, limb);
+    float limb = pow(NdotV, 0.85);
 
-    // Extra glow at the very center for the Bloom pass to catch
-    color += uColorHot * pow(NdotV, 3.0) * 0.6;
+    // Fade edges more aggressively — deeper shadow at the rim reads as sphere, not disc
+    color *= mix(0.22, 1.15, limb);
+
+    // Fake directional "sun" term — breaks the perfect radial symmetry of pure limb-darkening
+    // so the sphere reads as lit from one side, not just glowing uniformly from the center out.
+    vec3 fakeLightDir = normalize(vec3(0.6, 0.5, 0.4));
+    float NdotL = dot(vNormal, fakeLightDir) * 0.5 + 0.5; // remapped to 0..1, never fully dark
+    color *= mix(0.6, 1.1, NdotL);
+
+    // Extra glow at the very center for the Bloom pass to catch (reduced so it doesn't blow out)
+    color += uColorHot * pow(NdotV, 4.0) * 0.35;
 
     gl_FragColor = vec4(color, 1.0);
   }
@@ -219,8 +227,9 @@ const CORONA_FRAG = /* glsl */ `
     float noiseGlow = fbm(p - vec3(uTime * 0.05, uTime * 0.1, 0.0));
     noiseGlow = smoothstep(0.2, 0.8, noiseGlow);
 
-    // Combine smooth gradient with ethereal noise rays
-    float intensity = (baseGlow * 0.6 + baseGlow * noiseGlow * 0.8) * uOpacity;
+    // Combine smooth gradient with ethereal noise rays — noise rays now modulate rather than add on top,
+    // so the halo has visible structure instead of a uniform soft blob
+    float intensity = baseGlow * mix(0.55, 1.0, noiseGlow) * uOpacity;
     
     // Multiply color to ensure pure black is 0 intensity for additive blending
     gl_FragColor = vec4(uColor * intensity, intensity);
@@ -308,8 +317,10 @@ function SolarSparks({ color }: { color: THREE.Color }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 function CinematicStar({ colorHex }: { colorHex: string }) {
   const baseColor = useMemo(() => new THREE.Color(colorHex), [colorHex]);
-  const hotColor = useMemo(() => baseColor.clone().lerp(new THREE.Color(1.0, 1.0, 0.92), 0.65), [baseColor]);
-  const darkColor = useMemo(() => baseColor.clone().lerp(new THREE.Color(0.0, 0.0, 0.0), 0.75), [baseColor]);
+  // Less extreme lerp toward white — keeps hot regions saturated instead of blowing to near-white
+  const hotColor = useMemo(() => baseColor.clone().lerp(new THREE.Color(1.0, 0.95, 0.8), 0.45), [baseColor]);
+  // Dark regions lerp toward a deep tinted shade rather than pure black, so shadows still read as "star"
+  const darkColor = useMemo(() => baseColor.clone().lerp(new THREE.Color(0.02, 0.0, 0.05), 0.6).multiplyScalar(0.5), [baseColor]);
 
   // Core plasma uniforms
   const coreUniforms = useMemo(() => ({
@@ -320,20 +331,20 @@ function CinematicStar({ colorHex }: { colorHex: string }) {
     uColorDark: { value: darkColor },
   }), [baseColor, hotColor, darkColor]);
 
-  // Inner corona
+  // Inner corona — narrower, punchier rim instead of a soft glowing egg
   const coronaUniforms = useMemo(() => ({
     uTime: { value: 0 },
     uColor: { value: baseColor.clone().lerp(hotColor, 0.4) },
-    uPower: { value: 1.5 }, // softer falloff
-    uOpacity: { value: 1.2 },
+    uPower: { value: 2.4 }, // sharper falloff so it hugs the surface
+    uOpacity: { value: 0.75 },
   }), [baseColor, hotColor]);
 
-  // Outer soft halo
+  // Outer soft halo — pulled back further so it reads as atmosphere, not a second sphere
   const haloUniforms = useMemo(() => ({
     uTime: { value: 0 },
     uColor: { value: baseColor.clone().lerp(new THREE.Color(1, 0.95, 0.85), 0.15) },
-    uPower: { value: 2.5 }, // fades a bit faster than inner to constrain the immense size
-    uOpacity: { value: 0.8 },
+    uPower: { value: 3.4 },
+    uOpacity: { value: 0.35 },
   }), [baseColor]);
 
   useFrame(({ clock }) => {
@@ -345,8 +356,8 @@ function CinematicStar({ colorHex }: { colorHex: string }) {
 
   return (
     <group>
-      {/* Core light */}
-      <pointLight color={baseColor} intensity={4} distance={35} decay={2} />
+      {/* Core light (mostly cosmetic here since the plasma shader is self-lit, but keeps the scene from being fully unlit) */}
+      <pointLight color={baseColor} intensity={3.5} distance={35} decay={2} />
 
       {/* ── Plasma body ── */}
       <mesh>
@@ -435,16 +446,23 @@ export default function StarDetailSphere({ colorHex, warpIn = false, active = tr
       ref={containerRef}
       className={`w-full ${isFullscreen ? 'h-screen' : 'h-full'} relative cursor-grab active:cursor-grabbing ${isFullscreen ? '' : 'rounded-2xl'} overflow-hidden bg-[#020205]`}
     >
-      {/* HTML ambient glow behind the canvas */}
+      {/* HTML ambient glow behind the canvas — radial instead of flat fill so it fades into the black background at the edges */}
       <div
-        className="absolute inset-0 opacity-20 blur-[100px] pointer-events-none mix-blend-screen"
-        style={{ backgroundColor: colorHex }}
+        className="absolute inset-0 opacity-30 blur-[110px] pointer-events-none mix-blend-screen"
+        style={{
+          background: `radial-gradient(circle at 50% 45%, ${colorHex} 0%, transparent 65%)`,
+        }}
       />
 
       <Canvas
         frameloop={active ? "always" : "demand"}
         camera={{ position: [0, 0, warpIn ? 150 : 8], fov: 40 }}
-        gl={{ antialias: false, powerPreference: "high-performance" }}
+        gl={{
+          antialias: false,
+          powerPreference: "high-performance",
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.15,
+        }}
         dpr={[1, 1.5]}
       >
         <CameraWarp active={warpIn} />
@@ -465,20 +483,24 @@ export default function StarDetailSphere({ colorHex, warpIn = false, active = tr
         />
 
         <EffectComposerPass>
+          {/* Wide soft bloom — toned down so surface detail survives instead of washing to white */}
           <BloomPass
-            luminanceThreshold={0.4}
-            luminanceSmoothing={0.9}
-            intensity={2.5}
+            luminanceThreshold={0.55}
+            luminanceSmoothing={0.85}
+            intensity={1.3}
             mipmapBlur
-            radius={0.8}
+            radius={0.7}
           />
+          {/* Tight hot-core bloom for the brightest filaments only */}
           <BloomPass
-            luminanceThreshold={0.85}
-            luminanceSmoothing={0.9}
-            intensity={1.2}
+            luminanceThreshold={0.9}
+            luminanceSmoothing={0.75}
+            intensity={0.8}
             mipmapBlur
-            radius={0.35}
+            radius={0.25}
           />
+          {/* Subtle vignette pulls the eye to the star and adds depth against the star field */}
+          <VignettePass eskil={false} offset={0.15} darkness={0.65} />
         </EffectComposerPass>
       </Canvas>
 
