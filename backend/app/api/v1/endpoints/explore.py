@@ -13,6 +13,19 @@ from app.services.star_mapping import (
 
 router = APIRouter(tags=["stars"])
 
+CONSTELLATION_MAP = {
+    "Andromeda": "And", "Aquarius": "Aqr", "Aquila": "Aql", "Aries": "Ari", 
+    "Auriga": "Aur", "Bootes": "Boo", "Cancer": "Cnc", "Canis Major": "CMa", 
+    "Canis Minor": "CMi", "Capricornus": "Cap", "Cassiopeia": "Cas", 
+    "Centaurus": "Cen", "Cepheus": "Cep", "Cetus": "Cet", "Corona Borealis": "CrB", 
+    "Crux": "Cru", "Cygnus": "Cyg", "Draco": "Dra", "Eridanus": "Eri", 
+    "Gemini": "Gem", "Hercules": "Her", "Hydra": "Hya", "Leo": "Leo", 
+    "Libra": "Lib", "Lupus": "Lup", "Lyra": "Lyr", "Ophiuchus": "Oph", 
+    "Orion": "Ori", "Pegasus": "Peg", "Perseus": "Per", "Pisces": "Psc", 
+    "Sagittarius": "Sgr", "Scorpius": "Sco", "Taurus": "Tau", 
+    "Ursa Major": "UMa", "Ursa Minor": "UMi", "Virgo": "Vir"
+}
+
 
 @router.get("/explore", response_model=list[StarExploreItem])
 @limiter.limit("120/minute")
@@ -44,7 +57,8 @@ def explore_stars(
     query = query.filter(StarCatalog.magnitude > 2.5)
 
     if constellation:
-        query = query.filter(StarCatalog.constellation == constellation)
+        mapped = CONSTELLATION_MAP.get(constellation, constellation)
+        query = query.filter(StarCatalog.constellation == mapped)
 
     if brightness and brightness in BRIGHTNESS_RANGES:
         lo, hi = BRIGHTNESS_RANGES[brightness]
