@@ -22,11 +22,11 @@ function ExploreContent() {
   const [activeOccasion, setActiveOccasion] = useState<string>("");
 
   // Handler khi click vào occasion tab
-  const handleOccasionSelect = (occasionKey: string) => {
+  const handleOccasionSelect = (occasionKey: string, clearConstellation: boolean = true) => {
     setActiveOccasion(occasionKey);
     if (occasionKey && OCCASION_CONFIG[occasionKey]) {
       setConstellation(OCCASION_CONFIG[occasionKey].constellationHint);
-    } else {
+    } else if (clearConstellation) {
       setConstellation("");
     }
   };

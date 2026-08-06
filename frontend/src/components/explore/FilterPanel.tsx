@@ -8,7 +8,7 @@ interface FilterPanelProps {
   brightness: string;
   setBrightness: (val: string) => void;
   activeOccasion: string;
-  handleOccasionSelect: (val: string) => void;
+  handleOccasionSelect: (val: string, clearConstellation?: boolean) => void;
 }
 
 export default function FilterPanel({
@@ -24,7 +24,7 @@ export default function FilterPanel({
         <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Gift Occasion</h3>
         <div className="flex flex-wrap gap-2">
           <button
-            onClick={() => handleOccasionSelect("")}
+            onClick={() => handleOccasionSelect("", true)}
             className={`px-3 py-1.5 rounded-full text-xs transition-colors ${
               activeOccasion === "" 
                 ? "bg-white/20 text-white border border-white/30" 
@@ -36,7 +36,7 @@ export default function FilterPanel({
           {Object.entries(OCCASION_CONFIG).map(([key, config]) => (
             <button
               key={key}
-              onClick={() => handleOccasionSelect(key)}
+              onClick={() => handleOccasionSelect(key, true)}
               className={`px-3 py-1.5 rounded-full text-xs flex items-center gap-1.5 transition-colors border ${
                 activeOccasion === key 
                   ? "bg-white/10 text-white border-white/30 shadow-[0_0_10px_rgba(255,255,255,0.1)]" 
@@ -61,7 +61,7 @@ export default function FilterPanel({
             value={constellation}
             onChange={(e) => {
               setConstellation(e.target.value);
-              handleOccasionSelect(""); // Reset occasion if manually changing constellation
+              handleOccasionSelect("", false); // Reset occasion but do NOT clear constellation
             }}
             className="w-full bg-space-950/80 border border-white/10 rounded-lg pl-4 pr-10 py-2.5 text-sm text-gray-200 appearance-none focus:outline-none focus:border-gold-500/50 focus:ring-1 focus:ring-gold-500/50 hover:bg-space-900 hover:border-white/20 transition-all cursor-pointer"
           >
