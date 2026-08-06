@@ -42,7 +42,8 @@ STARGIFT is a premium digital experience that lets you **claim and name a real s
 | **Zodiac Navigator & View in Sky** | Interactive 3D constellation viewer featuring the 12 Zodiac signs. Shows all your owned stars simultaneously when viewing a constellation. |
 | **Dynamic Pricing Matrix (V3)** | Pricing algorithm based on Star Magnitude (brightness), Constellation popularity, and Color rarity. |
 | **Edit Star Name** | Post-purchase capability to edit custom star names with automatic PDF certificate regeneration in the background. |
-| **AI Integration (Upcoming)** | LLM-generated personalized "Star Stories" based on real astronomical data (spectra, coordinates) and Zodiac mythology. |
+| **AI Gift Concierge (V3)** | Google Gemini-powered quiz to recommend symbolic constellations, theme colors, and gift concepts based on user input. |
+| **AI Celestial Letter (V3)** | Auto-generate poetic, personalized gift messages during checkout based on Occasion and Tone. |
 | **Secure Payments** | Stripe Checkout + Webhook for automatic, seamless order fulfillment |
 | **Auth via Supabase** | Email/Password + Google OAuth support |
 | **QR Verification** | Each certificate includes a scannable QR code linking directly to the star's permanent registry record |
