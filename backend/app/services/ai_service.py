@@ -8,13 +8,14 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from app.models.ai_generation import AIGeneration
 
+from app.core.config import settings
+
 # Set up Gemini client
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
+if settings.gemini_api_key:
+    genai.configure(api_key=settings.gemini_api_key)
     
-# We use gemini-1.5-flash for speed
-model = genai.GenerativeModel('gemini-1.5-flash') if GEMINI_API_KEY else None
+# We use gemini-flash-latest for speed
+model = genai.GenerativeModel('gemini-flash-latest') if settings.gemini_api_key else None
 
 class CelestialLetterResponse(BaseModel):
     versions: list[str] = Field(description="List of exactly 3 distinct message versions")
@@ -88,7 +89,7 @@ def generate_celestial_letter(
             purpose="celestial_letter",
             input_hash=input_hash,
             output_data=result_json,
-            model_version="gemini-1.5-flash",
+            model_version="gemini-flash-latest",
             latency_ms=latency_ms,
             is_flagged_input=is_flagged,
             is_flagged_output=is_flagged
