@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Sparkles, Globe, ShieldCheck } from "lucide-react";
+import dynamic from "next/dynamic";
+import AIFloatingButton from "@/components/explore/AIFloatingButton";
 import Galaxy from "@/components/Galaxy";
 import BorderGlow from "@/components/BorderGlow";
 import Image from "next/image";
@@ -284,6 +286,9 @@ export default function Home() {
           </BorderGlow>
         </div>
       </section>
+
+      {/* Global AI Concierge Button on landing page */}
+      <AIFloatingButton />
     </div>
   );
 }

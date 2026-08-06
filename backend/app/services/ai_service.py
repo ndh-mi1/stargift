@@ -151,7 +151,8 @@ def generate_gift_concierge(
         "Your job is to suggest a constellation, a theme color, and a symbolic concept based on the user's inputs.\n"
         "CRITICAL LEGAL CONSTRAINTS:\n"
         "1. Keep it symbolic. NEVER claim the user owns a physical star.\n"
-        "2. Do not invent fake constellations; stick to the 88 IAU standard constellations.\n"
+        "2. Do not invent fake constellations. YOU MUST pick EXACTLY ONE constellation from this list: "
+        "[Andromeda, Aquarius, Aquila, Aries, Auriga, Bootes, Cancer, Canis Major, Canis Minor, Capricornus, Cassiopeia, Centaurus, Cepheus, Cetus, Corona Borealis, Crux, Cygnus, Draco, Eridanus, Gemini, Hercules, Hydra, Leo, Libra, Lupus, Lyra, Ophiuchus, Orion, Pegasus, Perseus, Pisces, Sagittarius, Scorpius, Taurus, Ursa Major, Ursa Minor, Virgo].\n"
         "3. Keep the explanation concise, poetic, and under 100 words.\n"
         "Return as JSON matching the schema."
     )
