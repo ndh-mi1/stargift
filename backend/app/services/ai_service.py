@@ -20,6 +20,12 @@ model = genai.GenerativeModel('gemini-flash-latest') if settings.gemini_api_key 
 class CelestialLetterResponse(BaseModel):
     versions: list[str] = Field(description="List of exactly 3 distinct message versions")
 
+class GiftConciergeResponse(BaseModel):
+    constellation: str = Field(description="Suggested constellation name (e.g. Orion, Ursa Major)")
+    theme_color: str = Field(description="Suggested theme color description (e.g. Deep Blue, Crimson)")
+    concept: str = Field(description="Thematic concept (e.g. Eternal Love, Guiding Light)")
+    explanation: str = Field(description="Explanation of why this fits the user's inputs, under 100 words.")
+
 def _get_input_hash(purpose: str, payload: dict) -> str:
     """Generate a SHA-256 hash for caching."""
     data = json.dumps({"purpose": purpose, **payload}, sort_keys=True)
@@ -106,3 +112,88 @@ def generate_celestial_letter(
         print(f"Gemini Generation Error: {e}")
         # Fallback to defaults
         return [draft] if draft else ["A star named in your honor."]
+
+def generate_gift_concierge(
+    db: Session,
+    occasion: str,
+    recipient: str,
+    budget: str,
+    vibe: str,
+    user_id: Optional[str] = None
+) -> dict:
+    """Generates a gift concept using Google Gemini based on occasion, recipient, etc."""
+    fallback = {
+        "constellation": "Orion",
+        "theme_color": "Midnight Blue",
+        "concept": "Eternal Journey",
+        "explanation": "Orion is one of the most recognizable constellations, symbolizing strength and an eternal journey, perfect for any occasion."
+    }
+    
+    if not model:
+        return fallback
+
+    # 1. Cache Check
+    payload = {
+        "occasion": occasion,
+        "recipient": recipient,
+        "budget": budget,
+        "vibe": vibe
+    }
+    input_hash = _get_input_hash("gift_concierge", payload)
+    
+    cached = db.query(AIGeneration).filter_by(input_hash=input_hash).first()
+    if cached and not cached.is_flagged_output:
+        return cached.output_data
+
+    # 2. Prompt Construction
+    system_instruction = (
+        "You are an AI Gift Concierge for a symbolic star-naming registry.\n"
+        "Your job is to suggest a constellation, a theme color, and a symbolic concept based on the user's inputs.\n"
+        "CRITICAL LEGAL CONSTRAINTS:\n"
+        "1. Keep it symbolic. NEVER claim the user owns a physical star.\n"
+        "2. Do not invent fake constellations; stick to the 88 IAU standard constellations.\n"
+        "3. Keep the explanation concise, poetic, and under 100 words.\n"
+        "Return as JSON matching the schema."
+    )
+
+    user_prompt = f"System Instructions:\n{system_instruction}\n\nUser Context:\nOccasion: {occasion}\nRecipient: {recipient}\nBudget: {budget}\nVibe/Style: {vibe}"
+    
+    start_time = time.time()
+    try:
+        response = model.generate_content(
+            user_prompt,
+            generation_config=genai.GenerationConfig(
+                response_mime_type="application/json",
+                response_schema=GiftConciergeResponse
+            )
+        )
+        latency_ms = int((time.time() - start_time) * 1000)
+        
+        is_flagged = False
+        if response.prompt_feedback.block_reason or any(c.finish_reason.name == 'SAFETY' for c in response.candidates):
+            is_flagged = True
+            
+        result_json = json.loads(response.text) if response.text else fallback
+        
+        # 3. Save to Audit/Cache log
+        ai_log = AIGeneration(
+            user_id=user_id,
+            purpose="gift_concierge",
+            input_hash=input_hash,
+            output_data=result_json,
+            model_version="gemini-flash-latest",
+            latency_ms=latency_ms,
+            is_flagged_input=is_flagged,
+            is_flagged_output=is_flagged
+        )
+        db.add(ai_log)
+        db.commit()
+        
+        if is_flagged:
+            raise ValueError("Input violates safety policies.")
+            
+        return result_json
+        
+    except Exception as e:
+        print(f"Gemini Gift Concierge Error: {e}")
+        return fallback

@@ -7,7 +7,8 @@ import { StarColor, Brightness, StarItem } from "@/types";
 import { STAR_COLORS, STAR_BRIGHTNESS, OCCASION_CONFIG, CONSTELLATIONS } from "@/lib/star-utils";
 import StarCard from "@/components/explore/StarCard";
 import FilterPanel from "@/components/explore/FilterPanel";
-import { Loader2 } from "lucide-react";
+import AIGiftConciergeModal from "@/components/explore/AIGiftConciergeModal";
+import { Loader2, Sparkles } from "lucide-react";
 import Galaxy from "@/components/Galaxy";
 
 export default function ExplorePage() {
@@ -15,6 +16,8 @@ export default function ExplorePage() {
   const [color, setColor] = useState<string>("");
   const [brightness, setBrightness] = useState<string>("");
   const [activeOccasion, setActiveOccasion] = useState<string>("");
+  
+  const [isAIModalOpen, setIsAIModalOpen] = useState(false);
 
   // Handler khi click vào occasion tab
   const handleOccasionSelect = (occasionKey: string) => {
@@ -105,6 +108,24 @@ export default function ExplorePage() {
           )}
         </div>
       </div>
+      
+      {/* Floating AI Concierge Button */}
+      <button
+        onClick={() => setIsAIModalOpen(true)}
+        className="fixed bottom-6 right-6 z-40 bg-gradient-to-r from-gold-600 to-gold-500 hover:from-gold-500 hover:to-gold-400 text-space-950 px-5 py-3 rounded-full font-bold shadow-[0_0_20px_rgba(212,175,55,0.4)] flex items-center gap-2 transition-transform hover:scale-105"
+      >
+        <Sparkles className="w-5 h-5" />
+        AI Gift Concierge
+      </button>
+
+      {/* AI Modal */}
+      <AIGiftConciergeModal 
+        isOpen={isAIModalOpen} 
+        onClose={() => setIsAIModalOpen(false)} 
+        onApply={(suggestedConstellation) => {
+          setConstellation(suggestedConstellation);
+        }}
+      />
     </div>
   );
 }

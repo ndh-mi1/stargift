@@ -91,6 +91,15 @@ export const api = {
         headers,
         body: JSON.stringify(payload),
       });
+    },
+    giftConcierge: async (payload: { occasion: string, recipient: string, budget: string, vibe: string }) => {
+      const headers = new Headers();
+      headers.set("Content-Type", "application/json");
+      return fetcher<{ constellation: string, theme_color: string, concept: string, explanation: string }>("/ai/gift-concierge", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload)
+      });
     }
   }
 };
