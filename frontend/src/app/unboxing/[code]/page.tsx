@@ -142,7 +142,7 @@ export default function UnboxingPage({ params }: { params: { code: string } }) {
       {showGalaxy && (
         <Link
           href="/dashboard"
-          className="absolute top-28 left-8 z-50 flex items-center gap-2 text-white/50 hover:text-white transition-colors uppercase tracking-[0.2em] text-xs font-semibold backdrop-blur-md px-4 py-2 rounded-full border border-white/10 hover:border-white/30"
+          className="absolute top-24 left-8 z-50 flex items-center gap-2 text-white/50 hover:text-white transition-colors uppercase tracking-[0.2em] text-xs font-semibold backdrop-blur-md px-4 py-2 rounded-full border border-white/10 hover:border-white/30"
           aria-label="Return to Dashboard"
         >
           <ArrowLeft className="w-3 h-3" /> Dashboard
