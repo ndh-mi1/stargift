@@ -179,7 +179,7 @@ export default function AIGiftConciergeModal({ isOpen, onClose, onApply }: AIGif
 
               <button
                 onClick={handleGenerate}
-                className="w-full mt-4 bg-gradient-to-r from-gold-600 to-gold-500 hover:from-gold-500 hover:to-gold-400 text-space-950 font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(212,175,55,0.3)] hover:shadow-[0_0_25px_rgba(212,175,55,0.5)]"
+                className="w-full mt-4 bg-gold-500 hover:bg-gold-400 text-space-950 font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(212,175,55,0.3)] hover:shadow-[0_0_25px_rgba(212,175,55,0.5)]"
               >
                 <Sparkles className="w-5 h-5" />
                 Find My Perfect Star
