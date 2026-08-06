@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { api } from "@/lib/api";
 import { StarColor, Brightness, StarItem } from "@/types";
@@ -11,8 +12,11 @@ import AIFloatingButton from "@/components/explore/AIFloatingButton";
 import { Loader2 } from "lucide-react";
 import Galaxy from "@/components/Galaxy";
 
-export default function ExplorePage() {
-  const [constellation, setConstellation] = useState<string>("");
+function ExploreContent() {
+  const searchParams = useSearchParams();
+  const initialConstellation = searchParams.get("constellation") || "";
+
+  const [constellation, setConstellation] = useState<string>(initialConstellation);
   const [color, setColor] = useState<string>("");
   const [brightness, setBrightness] = useState<string>("");
   const [activeOccasion, setActiveOccasion] = useState<string>("");
@@ -113,5 +117,13 @@ export default function ExplorePage() {
         }}
       />
     </div>
+  );
+}
+
+export default function ExplorePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-space-950 flex items-center justify-center"><Loader2 className="w-8 h-8 text-gold-500 animate-spin" /></div>}>
+      <ExploreContent />
+    </Suspense>
   );
 }
