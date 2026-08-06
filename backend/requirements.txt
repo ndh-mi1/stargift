@@ -22,5 +22,5 @@ httpx==0.27.2
 redis>=5.0.0
 # AI (Milestone 1 & 2)
 google-generativeai==0.8.3
-arq==0.26.0
+arq==0.28.0
 instructor==1.6.4
