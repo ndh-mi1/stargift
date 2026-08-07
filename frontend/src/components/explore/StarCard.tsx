@@ -40,7 +40,7 @@ export default function StarCard({ star }: StarCardProps) {
           </p>
         </div>
         <div className="text-right">
-          <p className="font-bold text-gold-300">${star.base_price}</p>
+          <p className="font-bold text-gold-300">{star.base_price.toLocaleString()} VND</p>
         </div>
       </div>
 

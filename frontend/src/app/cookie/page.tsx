@@ -39,7 +39,7 @@ export default function CookiePolicyPage() {
             We use cookies for the following purposes:
           </p>
           <ul>
-            <li><strong>Essential Cookies:</strong> Required for the operation of our website, such as managing your shopping cart and secure checkout process (Stripe).</li>
+            <li><strong>Essential Cookies:</strong> Required for the operation of our website, such as managing your shopping cart and secure checkout process (PayOS).</li>
             <li><strong>Analytics Cookies:</strong> We use Google Analytics (GA4) to understand how visitors interact with our website, helping us improve the user experience. These cookies collect information anonymously.</li>
             <li><strong>Authentication Cookies:</strong> To remember your login state and keep your session secure (Supabase).</li>
           </ul>

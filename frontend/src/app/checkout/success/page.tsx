@@ -76,7 +76,7 @@ function SuccessContent() {
             ? "Your star has been officially named and registered in the STARGIFT universe."
             : order?.status === "FAILED"
             ? "There was an issue processing your payment. Please try again or contact support."
-            : "We are waiting for confirmation from Stripe. This usually takes a few seconds..."}
+            : "We are waiting for confirmation from PayOS. This usually takes a few seconds..."}
         </p>
 
         <div className="bg-space-950 p-4 rounded-lg border border-white/10 mb-6 text-sm">

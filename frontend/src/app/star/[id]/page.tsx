@@ -121,7 +121,7 @@ export default function StarDetailPage({ params }: { params: { id: string } }) {
           <div className="p-6 bg-space-900 border border-white/10 rounded-xl mb-8 flex items-center justify-between">
             <div>
               <p className="text-gray-400 text-sm mb-1">Naming Fee</p>
-              <p className="text-3xl font-bold text-gold-400">${star.base_price}</p>
+              <p className="text-3xl font-bold text-gold-400">{star.base_price.toLocaleString()} VND</p>
             </div>
             {isAvailable ? (
               <BorderGlow borderRadius={4} glowColor="40 80% 60%" glowIntensity={1.5} className="flex">

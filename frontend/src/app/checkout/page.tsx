@@ -203,7 +203,7 @@ function CheckoutForm() {
             {isSubmitting ? (
               <><Loader2 className="w-5 h-5 animate-spin" /> Processing...</>
             ) : (
-              `Proceed to Payment - $${star.base_price}`
+              `Proceed to Payment - ${star.base_price.toLocaleString()} VND`
             )}
           </button>
         </form>
@@ -247,12 +247,12 @@ function CheckoutForm() {
 
             <div className="flex justify-between items-center pt-2">
               <span className="text-lg text-white">Total</span>
-              <span className="text-3xl font-bold text-gold-400">${star.base_price}</span>
+              <span className="text-3xl font-bold text-gold-400">{star.base_price.toLocaleString()} VND</span>
             </div>
           </div>
           
           <div className="mt-6 text-center text-xs text-gray-500">
-            <p>Payments are processed securely by Stripe.</p>
+            <p>Payments are processed securely via VietQR (PayOS).</p>
             <p>Star naming is symbolic and not recognized by the IAU.</p>
           </div>
         </div>

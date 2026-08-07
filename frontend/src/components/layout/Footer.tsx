@@ -61,7 +61,7 @@ export default function Footer() {
               <div className="absolute inset-0 bg-gradient-to-br from-gold-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
               <Sparkles className="w-6 h-6 text-gold-400 mb-3" />
               <p className="text-xs text-gray-300 leading-relaxed relative z-10">
-                Independent astronomical naming service. Perfect for gifts and dedications. We process transactions securely via Stripe.
+                Independent astronomical naming service. Perfect for gifts and dedications. We process transactions securely via PayOS.
               </p>
             </div>
           </div>

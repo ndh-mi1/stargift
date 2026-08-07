@@ -28,7 +28,7 @@ export default function RefundPage() {
           
           <h2 className="text-xl font-bold text-white mt-8 mb-4">Current Testing Phase</h2>
           <p>
-            Please note that Stargift is currently operating in a <strong>testing and development phase</strong>. All transactions are simulated using the Stripe Test Environment. No actual money is charged, and therefore, no real refunds are issued at this time.
+            Please note that Stargift is currently operating in a <strong>testing and development phase</strong>. All transactions are simulated using the PayOS Test Environment. No actual money is charged, and therefore, no real refunds are issued at this time.
           </p>
 
           <h2 className="text-xl font-bold text-white mt-8 mb-4">Future Policy Overview</h2>
@@ -38,7 +38,7 @@ export default function RefundPage() {
           <ul className="list-disc pl-6 space-y-2 mt-4 text-gray-400">
             <li>The timeframe within which you can request a refund.</li>
             <li>Conditions regarding the "unboxing" or viewing of the digital certificate.</li>
-            <li>How non-refundable payment gateway fees (such as Stripe's processing fees) will be handled.</li>
+            <li>How non-refundable payment gateway fees (such as PayOS's processing fees) will be handled.</li>
           </ul>
 
           <p className="mt-8">

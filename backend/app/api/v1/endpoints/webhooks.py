@@ -8,6 +8,9 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models import Order, OrderStatus, StarInventory, InventoryStatus, Payment, PaymentStatus
 from app.services.pdf_generator import generate_certificate_task
+from payos import PayOS
+from payos.type import WebhookData
+from app.services.pdf_generator import generate_certificate_task
 
 router = APIRouter(tags=["webhooks"])
 
@@ -22,42 +25,49 @@ def _run_certificate_task(order_id: str):
         db_session.close()
 
 
-@router.post("/stripe")
-async def stripe_webhook(
+payos = PayOS(client_id=settings.payos_client_id, api_key=settings.payos_api_key, checksum_key=settings.payos_checksum_key)
+
+@router.post("/payos")
+async def payos_webhook(
     request: Request,
     background_tasks: BackgroundTasks,
-    stripe_signature: str = Header(None, alias="stripe-signature"),
     db: Session = Depends(get_db),
 ):
-    payload = await request.body()
-
-    # ── 1. Xác thực chữ ký Stripe ────────────────────────────────────────────
     try:
-        event = stripe.Webhook.construct_event(
-            payload, stripe_signature, settings.stripe_webhook_secret
-        )
-    except (ValueError, stripe.error.SignatureVerificationError):
-        raise HTTPException(status_code=400, detail="Invalid webhook signature")
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
 
-    event_type = event["type"]
-    session_obj = event["data"]["object"]
-
-    # ── 2. Chống xử lý trùng (Idempotency) ───────────────────────────────────
-    # Stripe đôi khi bắn cùng 1 event nhiều lần → kiểm tra event['id'] đã tồn tại chưa
+    # ── 1. Xác thực chữ ký PayOS ────────────────────────────────────────────
     try:
+        # Note: payos.verifyPaymentWebhookData expect WebhookData
+        webhook_data = payos.verifyPaymentWebhookData(WebhookData(**body))
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid webhook signature: {e}")
+
+    # ── 2. Lấy thông tin từ webhook_data ────────────────────────────────────
+    # webhook_data là object WebhookDataType
+    order_code = webhook_data.orderCode
+    
+    # Ở PayOS, webhook chỉ được gọi khi thanh toán thành công (hoặc có transaction)
+    # ── 3. Chống xử lý trùng (Idempotency) ───────────────────────────────────
+    try:
+        # Chúng ta dùng transaction_reference (reference) làm idempotency key từ webhook
+        idempotency_key = webhook_data.reference
+        
+        # Nếu đã xử lý reference này rồi thì bỏ qua
         existing = db.query(Payment).filter(
-            Payment.idempotency_key == event["id"]
+            Payment.idempotency_key == idempotency_key
         ).first()
         if existing:
             return {"status": "already_processed"}
 
-        # ── 3. Tìm order từ metadata ──────────────────────────────────────────────
-        order_id_str = session_obj.get("metadata", {}).get("order_id")
-        if not order_id_str:
-            # Event không liên quan đến order của mình (VD: test event từ Stripe CLI)
-            return {"status": "ignored"}
+        # ── 4. Tìm order từ payos_order_code ──────────────────────────────────────────────
+        payment = db.query(Payment).filter(Payment.payos_order_code == order_code).first()
+        if not payment:
+            return {"status": "ignored"} # Lỗi hoặc order code test
 
-        order = db.query(Order).filter(Order.id == uuid.UUID(order_id_str)).first()
+        order = db.query(Order).filter(Order.id == payment.order_id).first()
         if not order:
             raise HTTPException(status_code=404, detail="Order not found")
 
@@ -67,7 +77,8 @@ async def stripe_webhook(
         ).with_for_update().first()
 
         # ── 4a. Thanh toán thành công ─────────────────────────────────────────────
-        if event_type == "checkout.session.completed":
+        # Với payOS, cứ có webhook hợp lệ và có transaction là success
+        if webhook_data.amount > 0:
             order.status = OrderStatus.PAID
 
             if inventory:
@@ -75,61 +86,23 @@ async def stripe_webhook(
                 inventory.owner_id = order.user_id
                 inventory.reserved_until = None
 
-            payment = db.query(Payment).filter(Payment.stripe_session_id == session_obj["id"]).first()
-            if payment:
-                payment.status = PaymentStatus.SUCCEEDED
-                payment.idempotency_key = event["id"]
-            else:
-                db.add(Payment(
-                    order_id=order.id,
-                    stripe_session_id=session_obj["id"],
-                    idempotency_key=event["id"],
-                    status=PaymentStatus.SUCCEEDED,
-                ))
-                
+            payment.status = PaymentStatus.SUCCEEDED
+            payment.idempotency_key = idempotency_key
             db.commit()
 
             # Đẩy task sinh PDF + email chạy nền, KHÔNG block webhook response
-            # Webhook phải trả về < 30s nếu không Stripe sẽ retry
             background_tasks.add_task(_run_certificate_task, str(order.id))
-
-        # ── 4b. Hết hạn / hủy → nhả kho ngay lập tức ────────────────────────────
-        elif event_type == "checkout.session.expired":
-            order.status = OrderStatus.EXPIRED
-
-            if inventory and inventory.status == InventoryStatus.RESERVED:
-                inventory.status = InventoryStatus.AVAILABLE
-                inventory.reserved_until = None
-                inventory.owner_id = None
-
-            payment = db.query(Payment).filter(Payment.stripe_session_id == session_obj["id"]).first()
-            if payment:
-                payment.status = PaymentStatus.FAILED
-                payment.idempotency_key = event["id"]
-            else:
-                db.add(Payment(
-                    order_id=order.id,
-                    stripe_session_id=session_obj["id"],
-                    idempotency_key=event["id"],
-                    status=PaymentStatus.FAILED,
-                ))
-                
-            db.commit()
 
         return {"status": "success"}
 
     except HTTPException:
-        # Re-raise HTTPExceptions directly
         raise
     except Exception as e:
         import logging
         import sentry_sdk
-        logging.error(f"Webhook processing error for event {event['id']}: {e}")
-        # Bắt buộc phải đẩy lên Sentry bằng tay, vì nếu ta raise HTTPException(500), 
-        # Sentry middleware có thể hiểu đây là lỗi "đã được xử lý" (handled) và bỏ qua.
+        logging.error(f"Webhook processing error: {e}")
         if settings.sentry_dsn:
             sentry_sdk.capture_exception(e)
             
-        # Quan trọng: Không trả về 200, trả về 500 để Stripe tự động retry sau
         db.rollback()
         raise HTTPException(status_code=500, detail="Internal server error during webhook processing")

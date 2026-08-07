@@ -33,7 +33,7 @@ export default function PrivacyPage() {
 
           <h2 className="text-xl font-bold text-white mt-8 mb-4">2. Payment Processing</h2>
           <p>
-            All payment transactions are securely processed through our third-party payment provider, Stripe. We do not store or process your credit card information directly on our servers.
+            All payment transactions are securely processed through our third-party payment provider, PayOS. We do not store or process your credit card information directly on our servers.
           </p>
 
           <h2 className="text-xl font-bold text-white mt-8 mb-4">3. Public Registry</h2>

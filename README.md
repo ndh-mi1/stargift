@@ -11,7 +11,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js_14-black?style=for-the-badge&logo=next.js)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
-[![Stripe](https://img.shields.io/badge/Stripe-635BFF?style=for-the-badge&logo=stripe&logoColor=white)](https://stripe.com)
+[![PayOS](https://img.shields.io/badge/PayOS-000000?style=for-the-badge&logo=paypal&logoColor=white)](https://payos.vn/)
 [![Three.js](https://img.shields.io/badge/Three.js-black?style=for-the-badge&logo=three.js)](https://threejs.org)
 
 </div>
@@ -44,7 +44,7 @@ STARGIFT is a premium digital experience that lets you **claim and name a real s
 | **Edit Star Name** | Post-purchase capability to edit custom star names with automatic PDF certificate regeneration in the background. |
 | **AI Gift Concierge (V3)** | Google Gemini-powered quiz to recommend symbolic constellations, theme colors, and gift concepts based on user input. |
 | **AI Celestial Letter (V3)** | Auto-generate poetic, personalized gift messages during checkout based on Occasion and Tone. |
-| **Secure Payments** | Stripe Checkout + Webhook for automatic, seamless order fulfillment |
+| **Secure Payments** | PayOS VietQR Checkout + Webhook for automatic, seamless order fulfillment |
 | **Auth via Supabase** | Email/Password + Google OAuth support |
 | **QR Verification** | Each certificate includes a scannable QR code linking directly to the star's permanent registry record |
 | **Ambient Audio** | Cinematic background score with browser-policy compliant toggle |
@@ -73,7 +73,7 @@ Lucide Icons                pg_cron (zero-cost background tasks)
 - Node.js v18+
 - Python 3.12+
 - A Supabase project
-- A Stripe account (test mode)
+- A PayOS account
 
 ### 1. Clone & Configure
 
@@ -86,8 +86,9 @@ cd stargift
 ```env
 DATABASE_URL="postgresql+asyncpg://user:password@host:port/db"
 SUPABASE_JWT_SECRET="your_jwt_secret"
-STRIPE_SECRET_KEY="sk_test_..."
-STRIPE_WEBHOOK_SECRET="whsec_..."
+PAYOS_CLIENT_ID="your_client_id"
+PAYOS_API_KEY="your_api_key"
+PAYOS_CHECKSUM_KEY="your_checksum_key"
 RESEND_API_KEY="re_..."
 FRONTEND_URL="http://localhost:3000"
 ```

@@ -7,9 +7,10 @@ class Settings(BaseSettings):
     database_url: str
     redis_url: str = ""
 
-    # ── Stripe ────────────────────────────────────────────────────────────────
-    stripe_secret_key: str
-    stripe_webhook_secret: str
+    # ── PayOS ────────────────────────────────────────────────────────────────
+    payos_client_id: str
+    payos_api_key: str
+    payos_checksum_key: str
 
     # ── Supabase (Storage + Auth Admin API) ───────────────────────────────────
     supabase_url: str = ""

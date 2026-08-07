@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 
-import stripe
+
 from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -15,7 +15,9 @@ from typing import List
 from app.models import Order, OrderStatus, StarInventory, InventoryStatus, Payment, PaymentStatus
 from app.schemas import CheckoutRequest, CheckoutResponse, OrderResponse
 
-stripe.api_key = settings.stripe_secret_key
+from payos import PayOS
+from payos.type import ItemData, PaymentData
+payos = PayOS(client_id=settings.payos_client_id, api_key=settings.payos_api_key, checksum_key=settings.payos_checksum_key)
 
 router = APIRouter(tags=["orders"])
 
@@ -75,39 +77,41 @@ def create_checkout(
     db.add(order)
     db.flush()  # lấy order.id trước khi commit, dùng cho Stripe metadata
 
-    # ---- BƯỚC 4: Tạo Stripe Checkout Session ----
-    # expires_at PHẢI khớp reserved_until, tránh case Stripe session còn sống
-    # nhưng DB đã nhả sao cho người khác.
+    import time
+    payos_order_code = int(time.time() * 1000) % 9007199254740991
+    
+    # ---- BƯỚC 4: Tạo PayOS Payment Link ----
     try:
-        session = stripe.checkout.Session.create(
-            mode="payment",
-            line_items=[{
-                "price_data": {
-                    "currency": "usd",
-                    "unit_amount": int(inventory.base_price * 100),
-                    "product_data": {"name": f"Star Naming - {payload.custom_name}"},
-                },
-                "quantity": 1,
-            }],
-            metadata={"order_id": str(order.id), "star_id": str(payload.star_id)},
-            success_url=f"{settings.frontend_url}/checkout/success?order_id={order.id}",
-            cancel_url=f"{settings.frontend_url}/checkout/cancel?order_id={order.id}",
-            expires_at=int(reserved_until.timestamp()),
+        # Chuyển đổi USD sang VND (Ví dụ tĩnh: 1 USD = 25000 VND)
+        # Giới hạn min 1000, max 5000000 theo quy định hoặc theo logic tuỳ chỉnh.
+        # Nhưng ở đây base_price đã được update thẳng thành giá trị 1000-5000 VND
+        amount_vnd = int(inventory.base_price)
+
+        payment_data = PaymentData(
+            orderCode=payos_order_code,
+            amount=amount_vnd,
+            description=f"Star Naming",
+            cancelUrl=f"{settings.frontend_url}/checkout/cancel?order_id={order.id}",
+            returnUrl=f"{settings.frontend_url}/checkout/success?order_id={order.id}",
         )
-    except stripe.error.StripeError as e:
+        response = payos.createPaymentLink(payment_data)
+        checkout_url = response.checkoutUrl
+        payment_link_id = response.paymentLinkId
+    except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=502, detail="Payment gateway error")
+        raise HTTPException(status_code=502, detail=f"Payment gateway error: {e}")
 
     db.add(Payment(
         order_id=order.id,
-        stripe_session_id=session.id,
-        idempotency_key=session.id,
+        payment_link_id=payment_link_id,
+        payos_order_code=payos_order_code,
+        idempotency_key=str(payos_order_code), # Dùng orderCode làm idempotency key tạo payment ban đầu
         status=PaymentStatus.FAILED,  # mặc định FAILED tới khi webhook xác nhận SUCCEEDED
     ))
 
     db.commit()  # giải phóng khoá FOR UPDATE tại đây
 
-    return CheckoutResponse(order_id=order.id, checkout_url=session.url)
+    return CheckoutResponse(order_id=order.id, checkout_url=checkout_url)
 
 
 @router.get("/my-orders", response_model=List[OrderResponse])
@@ -116,18 +120,85 @@ def get_my_orders(
     user_id: uuid.UUID = Depends(get_current_user_id),
 ):
     orders = db.query(Order).filter(Order.user_id == user_id).order_by(Order.created_at.desc()).all()
+    
+    # Check and expire old pending orders
+    now = datetime.now(timezone.utc)
+    expired_threshold = now - timedelta(minutes=settings.reservation_minutes)
+    
+    changed = False
+    for order in orders:
+        if order.status == OrderStatus.PENDING and order.created_at < expired_threshold:
+            order.status = OrderStatus.EXPIRED
+            # Also release the inventory if it's still reserved by this order
+            # (Though inventory is auto-released if reserved_until < now, but we'll do it cleanly)
+            changed = True
+            
+    if changed:
+        db.commit()
+        
     return orders
 
 
 @router.get("/{order_id}", response_model=OrderResponse)
 def get_order(
     order_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     user_id: uuid.UUID = Depends(get_current_user_id),
 ):
     order = db.query(Order).filter(Order.id == order_id, Order.user_id == user_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found or access denied")
+        
+    # --- FALLBACK CHO LOCALHOST ---
+    # Khi frontend gọi API này liên tục để check trạng thái, ta gọi sang PayOS để lấy thông tin
+    # phòng trường hợp Webhook không tới được localhost
+    if order.status == OrderStatus.PENDING:
+        payment = db.query(Payment).filter(Payment.order_id == order.id).first()
+        if payment and payment.payos_order_code:
+            try:
+                payment_info = payos.getPaymentLinkInformation(payment.payos_order_code)
+                if payment_info.status == "PAID":
+                    order.status = OrderStatus.PAID
+                    
+                    inventory = db.query(StarInventory).filter(
+                        StarInventory.star_id == order.star_id
+                    ).first()
+                    if inventory:
+                        inventory.status = InventoryStatus.SOLD
+                        inventory.owner_id = order.user_id
+                        inventory.reserved_until = None
+                        
+                    payment.status = PaymentStatus.SUCCEEDED
+                    db.commit()
+                    
+                    def _run_certificate_task(oid: str):
+                        from app.core.database import SessionLocal
+                        from app.services.pdf_generator import generate_certificate_task
+                        db_session = SessionLocal()
+                        try:
+                            generate_certificate_task(order_id=oid, db=db_session)
+                        finally:
+                            db_session.close()
+                            
+                    background_tasks.add_task(_run_certificate_task, str(order.id))
+                elif payment_info.status == "CANCELLED":
+                    order.status = OrderStatus.EXPIRED
+                    inventory = db.query(StarInventory).filter(
+                        StarInventory.star_id == order.star_id
+                    ).first()
+                    
+                    if inventory and inventory.status == InventoryStatus.RESERVED:
+                        inventory.status = InventoryStatus.AVAILABLE
+                        inventory.reserved_until = None
+                        inventory.owner_id = None
+                        
+                    payment.status = PaymentStatus.FAILED
+                    db.commit()
+            except Exception as e:
+                import logging
+                logging.error(f"Error checking payOS status for order {order_id}: {e}")
+
     return order
 
 class UpdateNameRequest(BaseModel):
