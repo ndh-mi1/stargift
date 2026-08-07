@@ -304,16 +304,12 @@ def generate_certificate_task(order_id: str, db: Session):
     db.commit()
     print(f"[PDF] Certificate {cert_code} created successfully.")
 
-    # Gửi email
-    if user_email:
-        send_certificate_email(
-            to_email=user_email,
-            recipient_name=order.recipient_name,
-            star_name=order.custom_name,
-            cert_code=cert_code,
-            pdf_url=pdf_url,
-            frontend_url=settings.frontend_url,
-        )
+    # Gửi email đã được vô hiệu hóa theo yêu cầu
+    # if user_email:
+    #     send_certificate_email(
+    #         to_email=user_email,
+    #         ...
+    #     )
 
 def regenerate_certificate_pdf(order_id: str):
     from app.core.database import SessionLocal
