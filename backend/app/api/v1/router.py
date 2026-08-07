@@ -16,5 +16,5 @@ api_router.include_router(ai.router,            prefix="/ai",           tags=["a
 # GET  /api/v1/stars/explore?color=blue&brightness=bright&constellation=Orion
 # GET  /api/v1/stars/{star_id}
 # POST /api/v1/orders/checkout
-# POST /api/v1/webhooks/stripe
+# POST /api/v1/webhooks/payos
 # GET  /api/v1/certificates/{cert_code}

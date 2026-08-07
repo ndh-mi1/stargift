@@ -90,7 +90,7 @@ function CheckoutForm() {
         ai_message_version: aiMessageVersion
       });
       
-      // Redirect to Stripe Checkout
+      // Redirect to PayOS Checkout
       window.location.href = response.checkout_url;
     } catch (err: any) {
       setErrorMsg(err.message || "Something went wrong during checkout.");

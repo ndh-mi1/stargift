@@ -75,7 +75,7 @@ def create_checkout(
         ai_message_version=payload.ai_message_version,
     )
     db.add(order)
-    db.flush()  # lấy order.id trước khi commit, dùng cho Stripe metadata
+    db.flush()  # lấy order.id trước khi commit, dùng cho PayOS metadata
 
     import time
     payos_order_code = int(time.time() * 1000) % 9007199254740991

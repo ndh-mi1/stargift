@@ -26,19 +26,14 @@ export default function RefundPage() {
         <div className="space-y-6 text-sm leading-relaxed">
           <p>Last updated: August 2026</p>
           
-          <h2 className="text-xl font-bold text-white mt-8 mb-4">Current Testing Phase</h2>
+          <h2 className="text-xl font-bold text-white mt-8 mb-4">Refund Conditions</h2>
           <p>
-            Please note that Stargift is currently operating in a <strong>testing and development phase</strong>. All transactions are simulated using the PayOS Test Environment. No actual money is charged, and therefore, no real refunds are issued at this time.
-          </p>
-
-          <h2 className="text-xl font-bold text-white mt-8 mb-4">Future Policy Overview</h2>
-          <p>
-            Once the service is officially launched with live transactions, our refund policy will be updated with specific terms regarding:
+            Due to the unique, customized nature of naming a star and the instant generation of your digital certificate, all sales are generally final. However, we may issue refunds under the following specific conditions:
           </p>
           <ul className="list-disc pl-6 space-y-2 mt-4 text-gray-400">
-            <li>The timeframe within which you can request a refund.</li>
-            <li>Conditions regarding the "unboxing" or viewing of the digital certificate.</li>
-            <li>How non-refundable payment gateway fees (such as PayOS's processing fees) will be handled.</li>
+            <li>You request a refund within 24 hours of purchase, AND</li>
+            <li>You have not yet viewed or downloaded the final digital certificate.</li>
+            <li>Any non-refundable payment gateway fees (e.g., PayOS processing fees) will be deducted from your refund amount.</li>
           </ul>
 
           <p className="mt-8">
