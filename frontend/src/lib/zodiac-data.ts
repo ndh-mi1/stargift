@@ -220,5 +220,78 @@ export const ZODIACS: ZodiacShape[] = [
       { x: 2, y: 3 }
     ],
     edges: [[0, 1], [1, 2], [2, 3], [3, 4]]
+  },
+  {
+    id: "Cyg",
+    name: "Cygnus",
+    nodes: [
+      { x: 0, y: 3 },    // Deneb (Tail)
+      { x: 0, y: 1 },    // Sadr (Center)
+      { x: 0, y: -3 },   // Albireo (Head)
+      { x: -3, y: 2 },   // Left wing tip
+      { x: -1.5, y: 1.5 }, // Left wing inner
+      { x: 1.5, y: 1.5 },  // Right wing inner
+      { x: 3, y: 2 }     // Right wing tip
+    ],
+    edges: [[0, 1], [1, 2], [1, 4], [4, 3], [1, 5], [5, 6]]
+  },
+  {
+    id: "Lyr",
+    name: "Lyra",
+    nodes: [
+      { x: 0, y: 3 },    // Vega
+      { x: -1, y: 2 },
+      { x: 1, y: 2 },
+      { x: -1.5, y: 0 },
+      { x: 1.5, y: 0 }
+    ],
+    edges: [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 4]]
+  },
+  {
+    id: "Peg",
+    name: "Pegasus",
+    nodes: [
+      { x: -1, y: 1 },   // Top Left Square
+      { x: 2, y: 1 },    // Top Right Square
+      { x: 2, y: -2 },   // Bottom Right Square
+      { x: -1, y: -2 },  // Bottom Left Square
+      { x: -3, y: 2 },   // Neck
+      { x: -4, y: 3 },   // Head
+      { x: 3, y: 3 },    // Front leg
+      { x: 4, y: 1 }     // Other front leg
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [4, 5], [1, 6], [1, 7]]
+  },
+  {
+    id: "Dra",
+    name: "Draco",
+    nodes: [
+      { x: -2, y: 3 },   // Head
+      { x: -3, y: 2 },
+      { x: -2, y: 1 },
+      { x: -1, y: 2 },
+      { x: 0, y: 2 },    // Body start
+      { x: 1, y: 3 },
+      { x: 2, y: 2 },
+      { x: 1, y: 0 },
+      { x: 0, y: -1 },
+      { x: 1, y: -2 },
+      { x: 3, y: -2 }    // Tail tip
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10]]
+  },
+  {
+    id: "Phe",
+    name: "Phoenix",
+    nodes: [
+      { x: 0, y: 3 },    // Head
+      { x: 0, y: 1 },    // Body
+      { x: 0, y: -2 },   // Tail
+      { x: -2, y: 2 },   // Left Wing
+      { x: -3, y: 3 },   // Left Wing Tip
+      { x: 2, y: 2 },    // Right Wing
+      { x: 3, y: 3 }     // Right Wing Tip
+    ],
+    edges: [[0, 1], [1, 2], [1, 3], [3, 4], [1, 5], [5, 6]]
   }
 ];
