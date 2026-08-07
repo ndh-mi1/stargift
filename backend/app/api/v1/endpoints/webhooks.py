@@ -1,6 +1,5 @@
 import uuid
 
-import stripe
 from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks, Header
 from sqlalchemy.orm import Session
 
