@@ -34,7 +34,7 @@ function ExploreContent() {
   // Fetch data
   const { data: stars, error, isLoading } = useSWR<StarItem[]>(
     ["explore", constellation, color, brightness],
-    () => api.stars.explore({ constellation, color, brightness, limit: 500 })
+    () => api.stars.explore({ constellation, color, brightness, limit: 1000 })
   );
 
   return (
