@@ -39,8 +39,8 @@ async def payos_webhook(
 
     # ── 1. Xác thực chữ ký PayOS ────────────────────────────────────────────
     try:
-        # Note: payos.verifyPaymentWebhookData expect WebhookData
-        webhook_data = payos.verifyPaymentWebhookData(WebhookData(**body))
+        # payos.verifyPaymentWebhookData expects a dictionary
+        webhook_data = payos.verifyPaymentWebhookData(body)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid webhook signature: {e}")
 
@@ -64,7 +64,8 @@ async def payos_webhook(
         # ── 4. Tìm order từ payos_order_code ──────────────────────────────────────────────
         payment = db.query(Payment).filter(Payment.payos_order_code == order_code).first()
         if not payment:
-            return {"status": "ignored"} # Lỗi hoặc order code test
+            # PayOS test webhook (e.g., when confirming URL) typically has a dummy orderCode
+            return {"success": True, "message": "Test webhook or unknown order ignored"}
 
         order = db.query(Order).filter(Order.id == payment.order_id).first()
         if not order:
@@ -92,7 +93,7 @@ async def payos_webhook(
             # Đẩy task sinh PDF + email chạy nền, KHÔNG block webhook response
             background_tasks.add_task(_run_certificate_task, str(order.id))
 
-        return {"status": "success"}
+        return {"success": True}
 
     except HTTPException:
         raise
