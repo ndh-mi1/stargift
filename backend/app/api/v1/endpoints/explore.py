@@ -52,9 +52,8 @@ def explore_stars(
     if not include_sold:
         query = query.filter(StarInventory.status == InventoryStatus.AVAILABLE)
 
-    # Lọc ra các ngôi sao nổi tiếng (có magnitude cực thấp) để giữ uy tín dự án
-    # Magnitude càng nhỏ càng sáng. Ngôi sao có magnitude <= 2.5 là rất nổi tiếng (như Sirius, Vega)
-    query = query.filter(StarCatalog.magnitude > 2.5)
+    # Loại bỏ bộ lọc magnitude > 2.5 để cho phép hiển thị các sao Exceptional và Bright
+    # theo đúng lựa chọn từ bộ lọc UI.
 
     if constellation:
         mapped = CONSTELLATION_MAP.get(constellation, constellation)
